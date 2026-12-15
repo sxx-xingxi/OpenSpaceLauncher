@@ -93,14 +93,14 @@
 
 不想自己搭环境，直接下载发行版即可：不需要安装 Python / Node.js，也不用自己编译。
 
-1. 打开 [Releases](https://github.com/sxx-xingxi/OpenSpaceLauncher-updates/releases/latest)，下载当前版本的完整包 **`OSL-0.6.2.zip`**（约 236 MB）。国内网络访问慢时，可使用镜像：
-   - [gh-proxy 镜像](https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher-updates/releases/download/v0.6.2/OSL-0.6.2.zip)
-   - [ghfast 镜像](https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher-updates/releases/download/v0.6.2/OSL-0.6.2.zip)
+1. 打开 [Releases](https://github.com/sxx-xingxi/OpenSpaceLauncher-updates/releases/latest)，下载当前版本 **v0.6.3** 的完整包 **`OSL-0.6.3.zip`**（约 236 MB）。国内网络访问慢时，可使用镜像：
+   - [gh-proxy 镜像](https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher-updates/releases/download/v0.6.3/OSL-0.6.3.zip)
+   - [ghfast 镜像](https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher-updates/releases/download/v0.6.3/OSL-0.6.3.zip)
 2. 解压到任意目录，保持 `OSL.exe`、`OSL/`、`存档/`、`日志/` 的相对位置不变。
 3. 双击 `OSL.exe` 启动。首次使用请在「设置 → 常规 → 客户端路径」里选择游戏目录中的 `launcher.exe`，或点「自动检测」。
 4. 首次启动后，账号与存档在 `存档/`，日志在 `日志/`；升级、换电脑时记得把这两个目录一起备份。
 
-> Release 里同时提供 `OSL-0.6.2-update.zip`，那是给 0.6.1 手动更新用的小更新包；第一次使用请下载完整包 `OSL-0.6.2.zip`。发行版不包含游戏客户端，需要你自备一份官方 TapTap 版客户端。
+> Release 里同时提供 `OSL-0.6.3-update.zip`，那是给 0.6.2 手动更新用的小更新包；第一次使用请下载完整包 `OSL-0.6.3.zip`。发行版不包含游戏客户端，需要你自备一份官方 TapTap 版客户端。
 >
 > **版本安排**：v1.0 之前的 0.6.x 发行版仍放在 `OpenSpaceLauncher-updates`（当前 Releases 链接即该仓库）；从 v1.0 起会迁到本仓库发布。0.6.x 阶段的自动更新继续走旧仓库，不受影响。
 
