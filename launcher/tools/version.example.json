@@ -1,0 +1,30 @@
+{
+  "_readme": "示例。复制成 version.json 放到更新源，把 latest、notes、full/patch 的地址、大小、SHA256 换成真实值。full/patch 的 urls 数组按顺序尝试，放多个镜像地址；url 保留作兼容，也会被当成一个候选。patch.base 写这个更新包适用的旧版本；patch.electron 写构建时用的 Electron 版本，版本不一致时客户端会改用完整包。",
+  "schema": 1,
+  "latest": "0.6.1",
+  "published": "2026-12-14",
+  "notes": [
+    "这里写这一版改了什么。",
+    "一行一条，界面会原样显示。"
+  ],
+  "full": {
+    "url": "https://example.com/osl/OSL-0.6.1.zip",
+    "urls": [
+      "https://gh-proxy.com/https://example.com/osl/OSL-0.6.1.zip",
+      "https://example.com/osl/OSL-0.6.1.zip"
+    ],
+    "size": 247000000,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "patch": {
+    "url": "https://example.com/osl/OSL-0.6.1-update.zip",
+    "urls": [
+      "https://gh-proxy.com/https://example.com/osl/OSL-0.6.1-update.zip",
+      "https://example.com/osl/OSL-0.6.1-update.zip"
+    ],
+    "size": 9606017,
+    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "base": "0.6.0",
+    "electron": "44.7.0"
+  }
+}

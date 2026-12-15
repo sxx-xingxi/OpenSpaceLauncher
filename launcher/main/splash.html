@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;height:100%;background:#f6f9fc;overflow:hidden;
+    font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:#1d2733}
+  .bar{height:3px;background:linear-gradient(90deg,#5cc4d2,#3fa8b8,#5cc4d2)}
+  .box{height:calc(100% - 3px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .t{font-size:19px;font-weight:700;letter-spacing:.5px}
+  .s{font-size:11px;color:#8494a6;letter-spacing:2px}
+  .m{margin-top:10px;font-size:12px;color:#4a5a6b}
+  .dots{display:flex;gap:6px;margin-top:8px}
+  .d{width:7px;height:7px;border-radius:50%;background:#5cc4d2;opacity:.35;animation:b 1.05s infinite}
+  .d:nth-child(2){animation-delay:.18s}.d:nth-child(3){animation-delay:.36s}
+  @keyframes b{0%,100%{opacity:.25;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+</style></head><body>
+<div class="bar"></div>
+<div class="box">
+  <div class="t">OSL · 开放空间</div>
+  <div class="s">OPEN SPACE LAUNCHER</div>
+  <div class="m">正在启动…</div>
+  <div class="dots"><div class="d"></div><div class="d"></div><div class="d"></div></div>
+</div>
+</body></html>

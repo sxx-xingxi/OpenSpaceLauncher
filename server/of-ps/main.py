@@ -1,0 +1,99 @@
+import atexit
+import logging
+import signal
+import threading
+import os
+import sys
+
+import http_server.server as http_server
+from network.game_server import GameServer
+import network.remote_link as remote_link
+import server.photo_share as photo_share
+import utils.res_loader as res_loader
+import utils.cmd as cmd
+import utils.db as db
+from utils import errlog
+
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    # filename='a.log',
+    # filemode='w' # a
+)
+
+logger = logging.getLogger(__name__)
+
+
+_stop_once = threading.Event()
+
+
+def _graceful_exit(signum, frame):
+    # SIGTERM/SIGINT: 落盘一次后退出。
+    if _stop_once.is_set():
+        return
+    _stop_once.set()
+    try:
+        db.stop_autosave()   # 先停定时器并强制落一次
+        db.exit()
+    except Exception:
+        logging.getLogger(__name__).exception("graceful save failed")
+    errlog.dump_summary()
+    logging.shutdown()
+    os._exit(0)
+
+
+def main():
+    logger.info("OverFieldPS Start")
+
+    # GIL
+    if hasattr(sys, "_is_gil_enabled"):
+        logger.info(f"GIL enabled: {sys._is_gil_enabled()}")
+    else:
+        logger.info(f"GIL enabled: True")
+
+    atexit.register(db.exit)
+    signal.signal(signal.SIGTERM, _graceful_exit)
+    signal.signal(signal.SIGINT, _graceful_exit)
+    # tmux 关闭会话/终端断开会发 SIGHUP, 同样必须落盘
+    if hasattr(signal, "SIGHUP"):
+        signal.signal(signal.SIGHUP, _graceful_exit)
+
+    stop_event = cmd.start()
+    res_loader.init()
+    db.init()
+    db.start_autosave()      # 后台每 5 秒把内存库原子落盘
+
+    # 队伍快照要等库就绪再恢复：mp_team 在 import 时也调过一次，
+    # 那会儿 db 还没 init（原来被 except pass 吞了，队伍快照等于从没恢复过）。
+    try:
+        import server.mp_team as mp_team
+        mp_team._restore()
+    except Exception:
+        errlog.note("main.team_restore")
+
+    # 社交模块内存态持久化(照片墙/心愿单/SP密码等)
+    photo_share.load()
+
+    http_thread = threading.Thread(target=http_server.start, daemon=True)
+    http_thread.start()
+
+    game_server = GameServer()
+    game_server_thread = threading.Thread(target=game_server.start, daemon=True)
+    game_server_thread.start()
+
+    remote_link.init()
+
+    try:
+        while not stop_event.is_set():
+            stop_event.wait(0.1)
+    except KeyboardInterrupt:
+        stop_event.set()
+
+    game_server.stop()
+
+    db.stop_autosave()  # 停定时器 + 强制落盘(IN_MEMORY 模式回写磁盘快照)
+    logger.info("Exited cleanly")
+
+
+if __name__ == "__main__":
+    main()

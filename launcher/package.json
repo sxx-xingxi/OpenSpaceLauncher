@@ -1,0 +1,74 @@
+{
+  "name": "osl-launcher",
+  "version": "0.6.2",
+  "private": true,
+  "description": "OSL 开放空间 启动器",
+  "main": "main/main.js",
+  "osl": {
+    "updateUrls": [
+      "https://raw.githubusercontent.com/sxx-xingxi/OpenSpaceLauncher-updates/main/version.json",
+      "https://gh-proxy.com/https://raw.githubusercontent.com/sxx-xingxi/OpenSpaceLauncher-updates/main/version.json",
+      "https://ghfast.top/https://raw.githubusercontent.com/sxx-xingxi/OpenSpaceLauncher-updates/main/version.json"
+    ]
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win dir"
+  },
+  "devDependencies": {
+    "electron": "^44.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.osl.launcher",
+    "productName": "OSL",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main/**/*",
+      "render/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        "dir"
+      ]
+    },
+    "extraResources": [
+      {
+        "from": "build/backend/osl-backend.exe",
+        "to": "backend/osl-backend.exe"
+      },
+      {
+        "from": "data/items_index.json",
+        "to": "backend/data/items_index.json"
+      },
+      {
+        "from": "docs/start.html",
+        "to": "docs/start.html"
+      },
+      {
+        "from": "docs/garden.html",
+        "to": "docs/garden.html"
+      },
+      {
+        "from": "docs/pool.html",
+        "to": "docs/pool.html"
+      },
+      {
+        "from": "docs/items.html",
+        "to": "docs/items.html"
+      },
+      {
+        "from": "docs/trouble.html",
+        "to": "docs/trouble.html"
+      },
+      {
+        "from": "assets/tray.png",
+        "to": "tray.png"
+      }
+    ]
+  }
+}

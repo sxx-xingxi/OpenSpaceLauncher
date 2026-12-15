@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第五章 · 常见问题 — OSL 开放空间</title>
+<style>
+:root{
+  --paper:#f3efe6;
+  --paper-deep:#ece6d9;
+  --ink:#1e1b17;
+  --ink-soft:#423c34;
+  --muted:#7d7466;
+  --rule:rgba(30,27,23,.15);
+  --rule-strong:rgba(30,27,23,.28);
+  --accent:#8b3b2c;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif;
+  --sans:"Noto Sans SC","Microsoft YaHei UI","Segoe UI",sans-serif;
+  --mono:"Cascadia Code",Consolas,"Courier New",monospace;
+  --lvl1:1.7em;
+  --lvl2:3.4em;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-weight:400;
+  font-size:17px;
+  line-height:1.9;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  font-feature-settings:"palt" 1;
+}
+::selection{background:rgba(139,59,44,.16)}
+a{color:inherit}
+:focus-visible{outline:1px solid var(--accent);outline-offset:5px}
+
+.masthead{border-bottom:1px solid var(--rule-strong)}
+.masthead-inner{
+  max-width:1700px;margin:0 auto;padding:30px 48px 22px;
+  display:flex;justify-content:space-between;align-items:flex-end;gap:24px;
+}
+.wordmark{display:flex;align-items:center;gap:16px}
+.mark{font-family:var(--serif);font-size:29px;font-weight:300;letter-spacing:.15em;line-height:1;transform:translateY(-2px)}
+.wordmark-text{display:flex;flex-direction:column;line-height:1.45}
+.wordmark-text b{font-family:var(--serif);font-size:16px;font-weight:400;letter-spacing:.22em}
+.wordmark-text small{font-size:16px;letter-spacing:.14em;color:var(--muted);margin-top:3px}
+.issue{text-align:right;font-size:16px;letter-spacing:.12em;color:var(--muted);line-height:1.9}
+.issue b{display:block;font-weight:400;color:var(--ink-soft);letter-spacing:.2em}
+
+.shell{
+  max-width:1700px;margin:0 auto;padding:0 48px 76px;
+  display:grid;grid-template-columns:clamp(170px,13vw,230px) minmax(0,1fr) clamp(190px,15vw,270px);
+  gap:clamp(32px,3.5vw,56px);justify-content:space-between;align-items:start;
+}
+
+.side{padding-top:62px}
+.side-label{font-size:16px;letter-spacing:.18em;color:var(--muted);margin-bottom:20px}
+.side nav{display:flex;flex-direction:column}
+.chapter{
+  display:grid;grid-template-columns:23px 1fr;gap:9px;padding:9px 0;font-weight:300;
+  color:var(--muted);font-size:16px;letter-spacing:.02em;line-height:1.7;
+  text-decoration:none;border:0;position:relative;transition:color .2s ease;
+}
+.chapter .no{font-family:var(--serif);font-size:16px;letter-spacing:.04em;padding-top:1px;color:inherit}
+.chapter:hover{color:var(--ink)}
+.chapter.on{color:var(--ink)}
+.chapter.on .no{color:var(--accent)}
+.chapter.on::before{content:"";position:absolute;left:-14px;top:10px;bottom:10px;width:1px;background:var(--accent)}
+.side-foot{
+  margin-top:42px;padding-top:14px;border-top:1px solid var(--rule);
+  display:flex;flex-direction:column;gap:4px;
+  font-size:16px;letter-spacing:.08em;line-height:1.8;color:var(--muted);
+}
+
+.book{min-width:0}
+.chapter-head{padding:62px 0 40px;border-bottom:1px solid var(--rule-strong)}
+.chapter-no{
+  font-family:var(--serif);font-weight:200;font-size:96px;line-height:.78;
+  letter-spacing:-.02em;color:var(--rule-strong);margin-bottom:24px;
+  font-variant-numeric:lining-nums;
+}
+.kicker{font-size:16px;letter-spacing:.18em;color:var(--accent);margin-bottom:14px}
+h1{
+  font-family:var(--serif);font-weight:300;font-size:46px;line-height:1.42;
+  letter-spacing:.025em;margin:0 0 22px;text-wrap:balance;
+}
+.lead{max-width:31em;color:var(--ink-soft);font-size:18px;line-height:1.9;margin:0;font-weight:300}
+
+article{padding:16px 0 0}
+h2{
+  font-family:var(--serif);font-size:27px;font-weight:400;line-height:1.5;
+  letter-spacing:.035em;margin:52px 0 18px;padding-top:18px;border-top:1px solid var(--rule);
+}
+h3{font-size:17px;font-weight:500;letter-spacing:.16em;color:var(--accent);margin:27px 0 10px}
+article > h2:first-child{border-top:0;padding-top:0;margin-top:36px}
+article > p,article > h3{margin-left:var(--lvl1)}
+article > ul,article > ol,article > .note{margin-left:var(--lvl2)}
+p{margin:0 0 18px;color:var(--ink-soft);font-size:17px;line-height:1.9;font-weight:400}
+strong,b{font-weight:500;color:var(--ink)}
+ul,ol{margin:0 0 18px;padding:0;list-style:none}
+ul li,ol li{position:relative;font-size:17px;line-height:1.9;color:var(--ink-soft);font-weight:400;margin:9px 0}
+ul li{padding-left:20px}
+ul li::before{content:"";position:absolute;left:2px;top:.92em;width:10px;height:1px;background:var(--accent);opacity:.75}
+ol.steps{counter-reset:step}
+ol.steps li{counter-increment:step;padding-left:34px}
+ol.steps li::before{
+  content:counter(step,decimal-leading-zero);position:absolute;left:0;top:5px;
+  font-family:var(--serif);font-size:16px;letter-spacing:.02em;color:var(--accent);
+}
+code{
+  font-family:var(--mono);font-size:1em;background:rgba(30,27,23,.05);
+  color:#4b3f35;padding:1px 4px;border-radius:2px;
+  overflow-wrap:anywhere;
+}
+.note{
+  margin:26px 0;padding:2px 0 2px 18px;border-left:1px solid var(--accent);
+  font-size:17px;line-height:1.88;color:var(--ink-soft);font-weight:400;
+}
+.note b{display:block;font-size:16px;letter-spacing:.14em;color:var(--accent);font-weight:500;margin-bottom:4px}
+a.text{border-bottom:1px solid rgba(139,59,44,.35);text-decoration:none;transition:color .2s ease,border-color .2s ease}
+a.text:hover{color:var(--accent);border-color:var(--accent)}
+
+.margin{padding-top:62px}
+.mnote{margin-bottom:42px;font-size:17px;line-height:1.88;color:var(--muted)}
+.mnote-label{
+  display:block;font-size:16px;letter-spacing:.14em;color:var(--accent);
+  padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid var(--rule);
+}
+
+.pager{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:16px;
+  margin-top:64px;padding-top:20px;border-top:1px solid var(--rule-strong);
+}
+.pager-count{font-family:var(--serif);font-size:16px;letter-spacing:.12em;color:var(--muted);text-align:center;padding-bottom:2px}
+.pager-link{display:flex;flex-direction:column;border:0;text-decoration:none;color:var(--ink);max-width:220px}
+.pager-link.next{text-align:right;justify-self:end;align-items:flex-end}
+.pager-link .tiny{font-size:16px;letter-spacing:.12em;color:var(--muted);margin-bottom:5px}
+.pager-link .title{font-family:var(--serif);font-size:20px;line-height:1.5;transition:color .2s ease}
+.pager-link:hover .title{color:var(--accent)}
+.colophon{
+  margin-top:54px;padding-top:14px;border-top:1px solid var(--rule);
+  display:flex;justify-content:space-between;gap:16px;
+  font-size:16px;letter-spacing:.08em;line-height:1.8;color:var(--muted);
+}
+
+.table-wrap{overflow-x:auto;margin:18px 0 10px var(--lvl2)}
+table{width:100%;border-collapse:collapse;font-size:16.5px}
+th{
+  font-size:16px;letter-spacing:.08em;color:var(--muted);font-weight:500;
+  text-align:left;padding:9px 12px;border-top:1px solid var(--rule-strong);
+  border-bottom:1px solid var(--rule-strong);white-space:nowrap;
+}
+td{padding:9px 12px;border-bottom:1px solid var(--rule);color:var(--ink-soft);vertical-align:top;line-height:1.9}
+tbody tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+details{margin:18px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+article > details{margin-left:var(--lvl2)}
+summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 0;font-size:16px;letter-spacing:.1em;color:var(--accent);font-weight:400;list-style:none}
+summary::before{content:"+";font-size:16px;line-height:1;letter-spacing:0;flex:0 0 auto}
+details[open] summary::before{content:"−"}
+summary::-webkit-details-marker{display:none}
+details .inner{padding:0 0 10px}
+details .inner .table-wrap{margin-left:0}
+
+.nowrap{white-space:nowrap}
+
+@media (max-width:1180px){
+  .shell{grid-template-columns:170px minmax(0,1fr);gap:40px}
+  .margin{display:none}
+}
+@media (max-width:760px){
+  .masthead-inner{padding:24px 24px 18px;align-items:flex-start}
+  .issue{display:none}
+  .shell{display:block;padding:0 24px 56px}
+  .side{padding-top:32px;margin-bottom:36px}
+  .side-label{margin-bottom:10px}
+  .side nav{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px 20px}
+  .chapter{display:block;padding:4px 0}
+  .chapter.on{color:var(--accent)}
+  .chapter .no{display:none}
+  .chapter.on::before{display:none}
+  .side-foot{margin-top:18px;flex-direction:row;gap:18px}
+  :root{--lvl1:1.2em;--lvl2:2.4em}
+  .chapter-head{padding:38px 0 32px}
+  .chapter-no{font-size:72px}
+  h1{font-size:38px}
+  h2{font-size:24px;margin-top:42px}
+  .pager{grid-template-columns:1fr;gap:18px}
+  .pager-count{text-align:left}
+  .pager-link.next{justify-self:start;text-align:left;align-items:flex-start}
+  .colophon{flex-direction:column;gap:4px}
+}
+
+@media (max-width:560px){
+  .stack3 thead{display:none}
+  .stack3,.stack3 tbody{display:block;width:100%}
+  .stack3 tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:12px 0;border-bottom:1px solid var(--rule)}
+  .stack3 tr:last-child{border-bottom:0}
+  .stack3 td{display:block;width:auto;padding:0;border:0;line-height:1.8}
+  .stack3 td:first-child{color:var(--ink);font-weight:500}
+  .stack3 td:nth-child(2)::before,.stack3 td:nth-child(3)::before{color:var(--muted);display:inline-block;margin-right:6px}
+  .themes td:nth-child(2){margin-left:auto}
+  .themes td:nth-child(3){flex-basis:100%;margin-top:2px}
+  .themes td:nth-child(2)::before{content:"日期"}
+  .themes td:nth-child(3)::before{content:"备注"}
+  .pool-list td:nth-child(2){order:3;flex-basis:100%;margin-top:2px}
+  .pool-list td:nth-child(3){order:2;margin-left:auto}
+  .pool-list td:nth-child(2)::before{content:"开放时间"}
+  .pool-list td:nth-child(3)::before{content:"池号"}
+}
+
+@media print{
+  @page{size:A4;margin:18mm}
+  body{background:#fff;color:#000;font-size:12pt}
+  .masthead{padding:0 0 8mm;border-color:#999}
+  .masthead-inner{max-width:none;padding:0}
+  .shell{display:block;max-width:none;padding:0}
+  .side,.margin{display:none}
+  .chapter-head{padding:0 0 7mm;border-color:#999}
+  .chapter-no{font-size:58pt;color:#ddd;margin-bottom:6mm}
+  h1{font-size:26pt}
+  h2{font-size:15pt;margin-top:9mm;break-after:avoid}
+  h3{break-after:avoid}
+  article{padding-top:5mm}
+  .note{break-inside:avoid;border-color:#999}
+  .pager{display:none}
+  .colophon{margin-top:10mm;border-color:#ccc}
+}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="wordmark">
+      <span class="mark">OSL</span>
+      <span class="wordmark-text"><b>开放空间</b><small>使用手册 / HANDBOOK</small></span>
+    </div>
+    <div class="issue"><b>本地手册 · 五篇</b></div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="side">
+    <div class="side-label">目录 / CONTENTS</div>
+    <nav>
+      <a class="chapter" href="start.html"><span class="no">01</span><span class="name">使用说明</span></a>
+      <a class="chapter" href="garden.html"><span class="no">02</span><span class="name">家园主题</span></a>
+      <a class="chapter" href="pool.html"><span class="no">03</span><span class="name">卡池时间</span></a>
+      <a class="chapter" href="items.html"><span class="no">04</span><span class="name">道具列表</span></a>
+      <a class="chapter on" href="trouble.html" aria-current="page"><span class="no">05</span><span class="name">常见问题</span></a>
+    </nav>
+    <div class="side-foot"><span>五篇 · 本地文件</span><span>Ctrl+P 打印</span></div>
+  </aside>
+
+  <main class="book">
+    <header class="chapter-head">
+      <div class="chapter-no" aria-hidden="true">05</div>
+      <div class="kicker">第五章 / 常见问题</div>
+      <h1>出问题的时候，<br>先看这三处</h1>
+      <p class="lead">先看三张卡、最近日志和诊断包；多数问题不用重装，按现象往下查就行。</p>
+    </header>
+
+    <article>
+
+      <div class="note"><b>先看这三处</b>启动页三张卡（服务端、加速代理、游戏）、启动页底部「最近日志」、左下角「导出诊断包」。大多数问题看这三处就能定位。</div>
+
+      <h2>弹「配置信息获取失败 / SDK 登录校验失败」</h2>
+      <p>九成是代理没起来，或者 18080 被别的程序占了。先看启动页三张卡是不是「运行中」，再按顺序查：</p>
+      <ul>
+        <li><strong>18080 被占用</strong>：最常见的是 Steam。退出 Steam 再启动；也可以在<strong>设置 → 端口与代理 → 测试占用</strong>看占用者名字。</li>
+        <li><strong>证书没装好</strong>：看<strong>设置 → 常规 → 环境预检</strong>里的 mitm 证书那一行。重启一次启动器会再尝试安装。</li>
+        <li><strong>防火墙 / 安全软件拦截</strong>：360、火绒这类要单独放行；联机时主机还要放行 18080、21000、11033。</li>
+      </ul>
+
+      <h2>启动卡住 / 进游戏没画面</h2>
+      <ul>
+        <li>看三张卡停在哪一步，再展开启动页底部「最近日志」；服务端卡不是绿的，先解决服务端。</li>
+        <li>去<strong>设置 → 日志</strong>看最新的 <code>ofps_console.log</code>，最后几行一般就是原因。</li>
+        <li>卡死时先关游戏，再点「停止游戏」；不要直接结束 OSL 进程，容易留下半截状态。</li>
+      </ul>
+
+      <h2>端口被占用</h2>
+      <p><strong>设置 → 端口与代理 → 测试占用</strong>。18080 常被 Steam、其它抓包工具占用；21000 / 11033 被占用，通常是上一次没停干净，先「停止游戏」再测一次。</p>
+
+      <h2>关不干净 / 端口还占着</h2>
+      <p>先关游戏，再点「停止游戏」；还不行就再点一次。停止流程会按顺序关游戏、代理、服务端，并还原登录组件。任务管理器里残留的 <code>mitmdump.exe</code> 可以手动结束，但下次启动前先让启动器自己停一遍。</p>
+
+      <h2>聊天提示「发的速度太快了」</h2>
+      <p>重新登录游戏即可，不用重装，也不用重启服务端。原因是客户端计算时间的问题：把游戏时间往前调之后，客户端按改过的「现在」算消息间隔，和服务端时间对不上，就会提示发得太快。</p>
+
+      <h2>联机连不上</h2>
+      <ul>
+        <li>主机只开启动器不算，必须已经「启动游戏」；朋友要用主机给他建的 uid，不能拿自己的号硬连。</li>
+        <li>主机防火墙放行 18080、21000、11033；两边确认在同一个 Radmin 网络或同一局域网。</li>
+        <li>朋友自己电脑上的服务端要先停掉，否则 gate 会指回他自己。</li>
+        <li>「连通性测试」只通 21000、不通 18080，说明主机的代理没起来；回主机看启动页第二张卡。</li>
+      </ul>
+
+      <h2>存档、备份、换电脑</h2>
+      <ul>
+        <li><strong>设置 → 常规 → 环境预检</strong>里的「存档」就是当前 <code>player.db</code> 的路径，直接以那里显示的为准。便携包一般在这个路径下：<code>存档/<wbr>player.db</code>。</li>
+        <li>备份就复制这一个文件；<strong>先停服务端再复制</strong>，运行中复制可能拿到写了一半的库。也可以用<strong>控制台 → 备份还原 → 立即备份</strong>；自动快照每 30 分钟 / 停止时生成，有变化才存，保留最近 10 份，可在「设置 → 常规」关闭。</li>
+        <li>换电脑：整包拷过去，客户端自己装一份，再在设置里重新选 <code>launcher.exe</code>。</li>
+      </ul>
+
+      <h2>日志与诊断包</h2>
+      <p><strong>设置 → 日志</strong>里有启动器 <code>electron.log</code>、服务端 <code>ofps_console.log</code>、代理 <code>mitm_console.log</code>，默认保留最近 7 天。出问题先点启动页左下角「导出诊断包」，把 zip 发过来最省事。</p>
+
+      <h2>其它小问题</h2>
+      <ul>
+        <li>界面文字没刷新：按 <strong>Ctrl+R</strong> 全局刷新，不会停服务端。</li>
+        <li>杀软把 <code>mitm/</code> 或后端文件隔离了：重新解压整包，并把整个目录加白名单。</li>
+        <li>点了按钮没反应：先看服务端是否启动；再看「设置 → 日志」最新一行有没有报错。</li>
+        <li>改了游戏日期没生效：确认日期格式、服务端在运行、已经重新登录；详细步骤在第二章。</li>
+      </ul>
+
+    </article>
+
+    <nav class="pager">
+      <a class="pager-link prev" href="items.html"><span class="tiny">上一章 / PREV</span><span class="title">道具列表</span></a>
+      <span class="pager-count">05 / 05</span>
+      <a class="pager-link next" href="start.html"><span class="tiny">回到开头 / START</span><span class="title">使用说明</span></a>
+    </nav>
+
+    <footer class="colophon">
+      <span>OSL · 开放空间 · 使用手册</span>
+      <span>本地文件 · 不联网</span>
+    </footer>
+  </main>
+
+  <aside class="margin">
+    <div class="mnote"><span class="mnote-label">旁注 / 先看状态</span>启动页三张卡：服务端、加速代理、游戏。哪张不是「运行中」，问题就在那一段。</div>
+    <div class="mnote"><span class="mnote-label">旁注 / 日志</span>设置 → 日志 里有启动器、服务端、代理三套日志，默认留最近 7 天。</div>
+    <div class="mnote"><span class="mnote-label">旁注 / 诊断包</span>启动页左下角「导出诊断包」会把日志和配置打成一个 zip；反馈时直接发这个。</div>
+  </aside>
+</div>
+</body>
+</html>

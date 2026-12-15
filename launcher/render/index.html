@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>OSL · 开放空间</title>
+<style>
+
+  /* 细滚动条：8px 圆头淡灰，悬停加深（PCL2 观感） */
+  *{scrollbar-width:thin;scrollbar-color:#ccd8e0 transparent}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#ccd8e0;border-radius:4px}
+  ::-webkit-scrollbar-thumb:hover{background:#aebfca}
+  ::-webkit-scrollbar-corner{background:transparent}
+
+  :root{
+    --brand:#5cc4d2;
+    --brand-deep:#3fa8b8;
+    --brand-ink:#1f6f7c;
+    --ink:#1d2733;
+    --ink-2:#4a5a6b;
+    --ink-3:#8494a6;
+    --line:#e3ebf1;
+    --bg:#f2f6f9;
+    --card:#ffffff;
+    --ok:#2fa36b;
+    --warn:#d98b2b;
+    --off:#c2ccd6;
+    --act:#2f93a1;
+    --act-h:#2a8491;
+    --act-p:#257480;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font:14px/1.55 "Microsoft YaHei UI","Segoe UI",system-ui,sans-serif;
+    color:var(--ink);
+    background:#dfe7ee;
+    display:flex;align-items:center;justify-content:center;
+    padding:28px;
+  }
+
+  body.inapp{display:block;padding:0;background:var(--bg)}
+  body.inapp .app{width:100%;height:100%;border-radius:0;box-shadow:none}
+
+
+  /* 启动器开场遮罩：三点跳动（与游戏启动的「双环→对勾」刻意区分） */
+  #boot{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;gap:16px;background:#fff;
+        border-radius:inherit;transition:opacity .30s ease}
+  #boot.go{opacity:0;pointer-events:none}
+  #boot .bdots{display:flex;gap:9px;height:26px;align-items:flex-end}
+  #boot .bdots i{display:block;width:11px;height:11px;border-radius:50%;
+        background:var(--act);animation:bootJump 1.05s infinite ease-in-out}
+  #boot .bdots i:nth-child(2){animation-delay:.14s;opacity:.85}
+  #boot .bdots i:nth-child(3){animation-delay:.28s;opacity:.7}
+  @keyframes bootJump{
+    0%,70%,100%{transform:translateY(0);opacity:.55}
+    30%{transform:translateY(-13px);opacity:1}
+  }
+  #boot .bname{font-size:15px;font-weight:700;color:var(--ink);text-align:center;line-height:1.35}
+  #boot .bname small{display:block;margin-top:3px;font-size:11.5px;font-weight:400;
+        letter-spacing:.08em;color:var(--sub)}
+
+  .app{
+    position:relative;
+    width:980px;height:620px;
+    background:var(--bg);
+    border-radius:8px;
+    box-shadow:0 24px 60px rgba(24,44,64,.26),0 2px 6px rgba(24,44,64,.12);
+    overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+
+  .titlebar{
+    height:46px;flex:0 0 46px;
+    display:flex;align-items:center;gap:14px;
+    padding:0 0 0 14px;
+    background:linear-gradient(180deg,#2f93a1,#257785);
+    border-bottom:1px solid rgba(0,0,0,.18);
+    box-shadow:0 1px 0 rgba(255,255,255,.10) inset;
+    user-select:none;
+  }
+  .brand{display:flex;align-items:center;gap:6px;min-width:186px;height:46px;line-height:1}
+  .brand svg{display:block}
+  .brand b{font-size:19px;font-weight:700;letter-spacing:.4px;color:#fff;line-height:1}
+  .brand span{color:rgba(255,255,255,.88);font-size:14px;margin-left:1px;line-height:1}
+
+  nav{display:flex;gap:9px;line-height:1;position:absolute;left:50%;transform:translateX(-50%)}
+  nav button{
+    border:0;background:none;cursor:pointer;
+    font:inherit;color:rgba(255,255,255,.93);
+    padding:6px 14px;border-radius:15px;height:30px;
+    display:flex;align-items:center;gap:6px;
+    transition:background .14s,color .14s;
+  }
+  nav button:hover{background:rgba(255,255,255,.16);color:#fff}
+  nav button.on{background:#fff;color:var(--brand-ink);font-weight:600}
+  nav button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+  nav button.on svg{opacity:1}
+
+  .status{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--ink-3)}
+  .status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--off);margin-right:5px;vertical-align:1px}
+  .status i.ok{background:var(--ok)}
+  .status i.warn{background:var(--warn)}
+
+  .winbtns{display:flex;margin-left:auto;height:46px}
+  .winbtns button{width:46px;height:46px;border:0;background:none;cursor:default;display:grid;place-items:center;color:#fff;opacity:.85;transition:.12s}
+  .winbtns button:hover{background:rgba(255,255,255,.16);opacity:1}
+  .winbtns button.cl:hover{background:#e5484d;opacity:1}
+  .winbtns svg{display:block}
+
+  /* 左栏：启动页宽、其余页窄；宽度过渡最后统一加，先不加 */
+  .body{flex:1;display:grid;grid-template-columns:170px 1fr;min-height:0;transition:grid-template-columns .26s cubic-bezier(.25,.46,.45,.94)}
+  .body.wide{grid-template-columns:300px 1fr}
+  .side{
+    background:var(--card);
+    border-right:1px solid var(--line);
+    padding:16px 14px;
+    display:flex;flex-direction:column;
+    gap:12px;min-height:0;
+  }
+  .main{padding:16px 3px 0 16px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  /* 启动页左栏：整块内容再往下压一点，和右栏顶部对齐得更舒服 */
+  .side[data-side="start"]{padding-top:46px}
+
+  .lbl{font-size:12px;color:var(--ink-3);margin-bottom:5px}
+  .field{
+    width:100%;height:34px;border:1px solid var(--line);border-radius:6px;
+    background:#fbfdfe;color:var(--ink);padding:0 10px;font:inherit;
+    display:flex;align-items:center;gap:8px;
+  }
+  .field.sel::after{content:"";margin-left:auto;border:4px solid transparent;border-top-color:var(--ink-3);transform:translateY(2px)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+  .card + .card{margin-top:12px}
+  .card h4{font-size:13px;margin-bottom:10px;color:var(--ink-2);font-weight:600}
+
+  .btn{
+    height:34px;padding:0 14px;border-radius:6px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);font:inherit;cursor:pointer;
+    transition:.14s;
+  }
+  .btn:hover{border-color:#c9d7e2;background:#f7fafc}
+  .btn.primary{background:var(--act);border-color:var(--act);color:#fff;font-weight:600}
+  .btn.primary:hover{background:var(--act-h);border-color:var(--act-h)}
+  .btn.primary:active{background:var(--act-p);border-color:var(--act-p)}
+  .btn.primary:disabled{background:#c9d6dd;border-color:#c9d6dd;color:#fff}
+  .btn.ghost{background:none}
+  .btn.big{height:52px;font-size:16px;width:100%;letter-spacing:.5px}
+  .btn.block{width:100%}
+
+  .avatar-row{display:flex;gap:10px;align-items:center}
+  .avatar{width:44px;height:44px;border-radius:8px;background:#e6f6f8;display:grid;place-items:center}
+  .avatar b{color:var(--brand-ink);font-size:16px}
+  .who b{display:block;font-size:14px}
+  .who span{font-size:12px;color:var(--ink-3)}
+
+  .modes{display:flex;flex-direction:column;gap:7px}
+  .mode{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer;background:#fbfdfe}
+  .mode.on{border-color:var(--brand);background:#f0fafb}
+  .mode i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--ink-3);margin-top:3px;flex:0 0 auto}
+  .mode.on i{border-color:var(--brand);box-shadow:inset 0 0 0 3px var(--brand)}
+  .mode p{font-size:12px;color:var(--ink-3);margin-top:1px}
+
+  /* 本机 / 联机 胶囊切换 */
+  .seg{align-self:center;display:inline-flex;background:#eef4f7;border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
+  .seg button{
+    flex:0 0 auto;height:28px;padding:0 17px;border:0;border-radius:999px;background:none;cursor:pointer;
+    font:13px "Microsoft YaHei UI",sans-serif;color:var(--ink-2);transition:.14s;
+  }
+  .seg button:hover{color:var(--ink)}
+  .seg button.on{background:var(--card);color:var(--brand-ink);font-weight:600;box-shadow:0 1px 3px rgba(24,44,64,.10)}
+  .segbody{display:none}
+  .segbody.on{display:block}
+
+  .avwrap{display:grid;place-items:center;padding:52px 0 12px}
+  .bigav{
+    width:80px;height:80px;border-radius:12px;
+    background:#e6f6f8;color:var(--brand-ink);
+    display:grid;place-items:center;font-size:28px;font-weight:700;
+    border:1px solid #d3ecf0;
+  }
+  .acname{text-align:center;font-size:16px;font-weight:600}
+  .acmeta{text-align:center;font-size:12px;color:var(--ink-3);margin-top:4px}
+  /* 三个小图标：默认隐身，鼠标进到账号卡这一块才浮出来；键盘 Tab 过去也露出来 */
+  .iconrow{display:flex;justify-content:center;gap:8px;margin-top:10px;
+    opacity:0;pointer-events:none;transform:translateY(-2px);
+    transition:opacity .16s ease,transform .16s ease}
+  #pLocal:hover .iconrow,#pLocal:focus-within .iconrow{opacity:1;pointer-events:auto;transform:none}
+  .iconrow button{width:34px;height:34px;display:flex;align-items:center;justify-content:center;padding:0;
+    background:#eef4f7;border:1px solid var(--line);border-radius:9px;cursor:pointer;color:var(--ink-2);
+    transition:background .14s,color .14s,border-color .14s}
+  .iconrow button:hover{background:#e2eff2;color:var(--brand-ink);border-color:#bde0e6}
+  .iconrow button:active{transform:translateY(1px)}
+  .iconrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;
+    stroke-linecap:round;stroke-linejoin:round}
+  .row2{display:flex;gap:8px;margin-top:8px}
+  .row2 .btn{flex:1}
+
+  .spacer{flex:1}
+
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .stat span{font-size:12px;color:var(--ink-3)}
+  .stat b{display:block;font-size:15px;margin-top:3px}
+  .stat i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--off);margin-right:6px}
+  .stat i.ok{background:var(--ok)}
+  h4{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .hint{font-weight:400;font-size:12px;color:var(--ink-3);text-align:right;line-height:1.5}
+  .hint.l{text-align:left;margin-top:6px}
+  .brow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  #pJoin{display:none}
+  .stat>span{display:flex;align-items:center;gap:6px}
+  .stat>span .hint{margin-left:auto}
+  .onl{display:flex;flex-direction:column;margin-top:8px}
+  .onl .o{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:13px;border-top:1px solid var(--line-2)}
+  .onl .o:first-child{border-top:0}
+  .onl .o .nm2{font-weight:600;color:var(--ink)}
+  .onl .o .uid{color:var(--ink-3);font-size:12px;font-family:Consolas,monospace}
+  .onl .o .tg{margin-left:auto;font-size:11px;padding:1px 7px;border-radius:999px;background:#eef2f7;color:#7b8a9c}
+  .onl .o .tg.on{background:#e6f7ee;color:#2fa36b}
+  /* 踢下线：平时藏在行尾，鼠标移到这一行才浮出来 */
+  .onl .o .kick{margin-left:auto;height:24px;padding:0 10px;font-size:11px;cursor:pointer;
+    border:1px solid #efcaca;background:#fff6f6;color:#c04b4b;border-radius:6px;
+    opacity:0;pointer-events:none;transition:opacity .14s,background .14s,border-color .14s}
+  .onl .o:hover .kick{opacity:1;pointer-events:auto}
+  .onl .o .kick:hover{background:#ffe8e8;border-color:#e3a3a3}
+  .onl .o .kick:active{transform:translateY(1px)}
+  .hist{display:flex;flex-direction:column;margin-top:8px}
+  .hist .h{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:6px;font-size:12px;
+    border:1px solid var(--line);border-radius:8px;cursor:pointer;background:#fbfdfe;transition:.14s}
+  .hist .h:first-child{margin-top:0}
+  .hist .h:hover{border-color:#bde0e6;background:#f2fbfc}
+  .hist .h .hip{font-family:Consolas,monospace;color:var(--ink)}
+  .hist .h .hu{color:var(--ink-3);font-family:Consolas,monospace}
+  .hist .h .hn{margin-left:auto;color:var(--ink-2)}
+  .hist .h .hdot{width:7px;height:7px;border-radius:50%;background:#2fa36b;flex:none}
+  .hist .h .hdot.off{background:#c9d6dd}
+  .hist .h .hping{font-family:Consolas,monospace;font-size:11.5px;color:var(--ink-3);min-width:44px;text-align:right}
+  .hist .h{cursor:pointer}
+  .hist .h .htime{font-family:Consolas,monospace;font-size:11px;color:var(--ink-3)}
+  .hist .h .hdel{flex:none;width:18px;height:18px;line-height:16px;text-align:center;border-radius:5px;
+    color:#b6c6ce;font-size:14px}
+  .hist .h .hdel:hover{background:#fdecec;color:#c0392b}
+  .histEmpty{font-size:12px;color:var(--ink-3);padding:8px 2px}
+  .hintlink{margin-left:auto;cursor:pointer;color:var(--ink-3);font-size:12px}
+  .hintlink:hover{color:#2b8ec9}
+  .mini{font-weight:400;color:var(--ink-3);font-size:11.5px;margin-left:6px}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ping{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--ink-3)}
+  .ping i{width:7px;height:7px;border-radius:50%;background:#c9d6dd;display:block;flex:none}
+  .ping.ok{color:#2fa36b} .ping.ok i{background:#2fa36b}
+  .ping.bad{color:#c04b4b} .ping.bad i{background:#c04b4b}
+  .hide{display:none!important}
+  .kv .pv{font-weight:600}
+  .pstate{margin-left:8px;font-size:11px;color:#8b96a3}
+  .pstate.ok{color:#1a9a6c}
+  .pstate.bad{color:#d9534f}
+  /* 左栏二级导航（PCL2 那种一行一条） */
+  .nav2{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border:0;background:none;
+    border-radius:8px;cursor:pointer;font:13px "Microsoft YaHei UI",sans-serif;color:var(--ink-2);text-align:left;transition:.14s}
+  .nav2:hover{background:#eef4f7;color:var(--ink)}
+  .nav2.on{background:var(--card);color:var(--brand-ink);font-weight:600;box-shadow:0 1px 3px rgba(24,44,64,.09)}
+  .nav2 svg{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.6;
+    stroke-linecap:round;stroke-linejoin:round}
+  .cur{margin-top:6px;padding:12px 10px;border:1px solid var(--line);border-radius:10px;background:#fbfdfe;text-align:center}
+  .cur .cav{width:46px;height:46px;margin:0 auto;border-radius:11px;background:#e6f6f8;color:var(--brand-ink);
+    display:grid;place-items:center;font-size:17px;font-weight:700;border:1px solid #d3ecf0}
+  .cur .cn{margin-top:7px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cur .cm{margin-top:2px;font-size:11px;color:var(--ink-3);font-family:Consolas,monospace}
+  .cur .cl{margin-top:2px;font-size:11px;color:var(--ink-3)}
+  .sidefoot{font-size:11px;color:#8494a6;line-height:1.7;padding-top:2px}
+  .subv{display:none}
+  .subv.on{display:block}
+  /* 账号行：主操作搬到右栏以后，编辑/删除改成悬停出现 */
+  .arlist{display:flex;flex-direction:column;margin-top:8px}
+  .ar{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;border:1px solid transparent;cursor:pointer;transition:.14s}
+  .ar:hover{background:#f2f8fa}
+  .ar.on{background:#eaf7f9;border-color:#cfe9ee}
+  .ar .dot{width:6px;height:6px;border-radius:50%;background:var(--off);flex:0 0 auto}
+  .ar .dot.ok{background:var(--ok)}
+  .ar b{font-weight:600;font-size:13px;color:var(--ink)}
+  .ar .au{font-size:12px;color:var(--ink-3);font-family:Consolas,monospace}
+  .ar .al{font-size:12px;color:var(--ink-3)}
+  .ar .abt{margin-left:auto;display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity .14s}
+  .ar:hover .abt{opacity:1;pointer-events:auto}
+  .ar .abt .btn{height:24px;padding:0 10px;font-size:12px}
+  .acct{border-radius:9px;transition:background .14s}
+  .acct.open{background:#f7fcfd;box-shadow:inset 0 0 0 1px #d9edf1}
+  .acct.open .ar{border-color:transparent;background:none}
+  .ar .chev{width:13px;height:13px;flex:0 0 auto;color:var(--ink-3);fill:none;stroke:currentColor;
+    stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s;margin-left:2px}
+  .acct.open .ar .chev{transform:rotate(90deg);color:var(--brand-ink)}
+  .ar-detail{display:none;padding:2px 14px 12px}
+  .acct.open .ar-detail{display:block;overflow:hidden;animation:acOpen .24s var(--epop) both}
+  @keyframes acOpen{from{height:0;opacity:0;transform:translateY(-4px)}to{height:auto;opacity:1;transform:none}}
+  .ar-detail .kv{grid-template-columns:74px 1fr}
+  .ar-detail .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .ar-detail .acts .btn{height:28px;padding:0 12px;font-size:12px}
+  /* 模板：卡片网格，一屏能扫完，不折叠 */
+  .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:12px;margin-top:12px}
+  .tcard{border:1px solid var(--line);border-radius:10px;background:#fbfdfe;padding:12px 13px;
+    display:flex;flex-direction:column;transition:border-color .14s,box-shadow .14s}
+  .tcard:hover{border-color:#cfe9ee;box-shadow:0 2px 10px rgba(24,44,64,.06)}
+  .thead{display:flex;gap:10px;align-items:center;min-width:0}
+  .tbadge{width:38px;height:38px;flex:0 0 auto;border-radius:10px;background:#e6f6f8;color:var(--brand-ink);
+    display:grid;place-items:center;font-size:15px;font-weight:700;border:1px solid #d3ecf0}
+  .tname{display:flex;flex-direction:column;min-width:0}
+  .tname b{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tname span{font-size:11px;color:var(--ink-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trows{margin-top:10px;display:grid;gap:5px;font-size:12px;color:var(--ink-2)}
+  .trows i{font-style:normal;color:var(--ink-3);display:inline-block;min-width:78px}
+  .tacts{display:flex;gap:6px;margin-top:12px}
+  .tacts .btn{height:26px;padding:0 10px;font-size:12px}
+  .tacts .btn.danger{color:#c04b4b;border-color:#efcaca;background:#fff6f6}
+  .addcard{width:100%;height:38px;margin-top:12px;border-style:dashed;background:transparent;color:var(--ink-3)}
+  .addcard:hover{color:var(--brand-ink);border-color:#bde0e6}
+  /* 控制台：发放行 / 分类胶囊 / 道具表 */
+  .target{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12.5px;color:var(--ink-3)}
+  .target select{width:auto;min-width:210px}
+  .qrow{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);
+    border-radius:9px;margin-top:8px;background:#fbfdfe;transition:.14s}
+  .qrow:hover{border-color:#cfe9ee;background:#f7fbfc}
+  .qrow .qt{flex:1;min-width:0}
+  .qrow b{display:block;font-size:13px;color:var(--ink);font-weight:600}
+  .qrow .qt span{font-size:11.5px;color:var(--ink-3);line-height:1.6}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{height:26px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#fff;
+    font-size:12px;color:var(--ink-2);cursor:pointer;transition:.14s}
+  .chip:hover{border-color:#bde0e6}
+  .chip.on{background:#eaf7f9;border-color:#cfe9ee;color:var(--brand-ink);font-weight:600}
+  .tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+  .tbl th{text-align:left;font-weight:600;color:var(--ink-3);padding:6px 10px;font-size:11.5px;
+    border-bottom:1px solid var(--line);white-space:nowrap}
+  .tbl td{padding:7px 10px;border-bottom:1px solid #f1f6f8;color:var(--ink-2)}
+  .tbl tr:hover td{background:#f7fbfc}
+  .tbl td.nm{color:var(--ink);font-weight:600}
+  .tbl td.id{font-family:Consolas,monospace;color:var(--ink-3)}
+  .tbl .chk{width:36px}
+  .tbl .chk input{width:14px;height:14px;accent-color:var(--brand)}
+  .tbl td.num{text-align:right;font-family:Consolas,monospace;color:var(--ink-3)}
+  .tfoot{display:flex;align-items:center;gap:10px;margin-top:11px}
+  .fbar{display:flex;gap:8px;margin-top:10px}
+  .fbar .field:first-child{flex:1}
+  .fbar #catSel{width:132px;flex:0 0 auto}
+  .cred{margin:8px 0 0}
+  .cred .c{display:flex;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid #f1f6f8;font-size:12.5px}
+  .cred .c:last-child{border-bottom:0}
+  .cred b{font-size:13px;color:var(--ink);white-space:nowrap}
+  .cred .lic{font-size:11px;color:var(--ink-3);white-space:nowrap;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+  .cred .why{color:var(--ink-3);font-size:12px}
+  .cred a{margin-left:auto;font-size:11.5px;color:var(--brand-2);text-decoration:none;white-space:nowrap}
+  .cred a:hover{text-decoration:underline}
+  .cred .c.mail a{margin-left:0;font-size:12.5px}
+  .helplist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .helprow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:1px solid var(--line);
+    border-radius:9px;background:#fbfdfe;cursor:pointer;font:inherit;text-align:left;transition:.14s}
+  .helprow:hover{border-color:#cfe9ee;background:#f7fbfc}
+  .helprow:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .helprow .hb{width:30px;height:30px;flex:0 0 auto;border-radius:8px;background:#e6f6f8;color:var(--brand-ink);
+    display:grid;place-items:center;font-size:13px;font-weight:700}
+  .helprow .ht{flex:1;min-width:0}
+  .helprow .ht b{display:block;font-size:13px;color:var(--ink);font-weight:600}
+  .helprow .ht span{display:block;margin-top:2px;font-size:11.5px;color:var(--ink-3);line-height:1.5}
+  .helprow .ha{color:var(--ink-3);font-size:18px;line-height:1;flex:0 0 auto}
+  .long{font-size:12.5px;line-height:1.9;color:var(--ink-2);text-wrap:pretty}
+  .tbl th.qtyh,.tbl td.qtyc{width:88px;text-align:center;padding-left:0;padding-right:0}
+  .tbl .qtyc .field{display:block;height:24px;width:62px;text-align:center;padding:0 4px;margin:0 auto}
+  .pick{position:relative;width:226px;flex:0 0 auto}
+  .pickbtn{width:100%;height:28px;display:flex;align-items:center;gap:8px;padding:0 10px;
+    border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}
+  .pickbtn span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pickbtn i{font-style:normal;color:var(--mute);font-size:11.5px}
+  .pickbtn b{color:var(--mute);font-weight:400;font-size:10px;transition:transform .18s var(--epop)}
+  .pick.on .pickbtn{border-color:var(--teal);box-shadow:0 0 0 3px rgba(92,196,210,.14)}
+  .pick.on .pickbtn b{transform:rotate(180deg)}
+  .pickpop{position:absolute;left:0;right:0;top:32px;background:#fff;border:1px solid var(--line);border-radius:9px;
+    box-shadow:0 10px 26px rgba(24,44,64,.14);padding:4px;display:none;z-index:40;max-height:250px;overflow:auto;transform-origin:top center}
+  .pick.on .pickpop{display:block;animation:pickIn .18s var(--e-ui) both}
+  @keyframes pickIn{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}
+  .pickopt{display:flex;align-items:center;gap:8px;height:30px;padding:0 9px;border-radius:6px;font-size:12.5px;cursor:pointer}
+  .pickopt span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pickopt i{font-style:normal;color:var(--mute);font-size:11.5px}
+  .pickopt:hover{background:#eef8fa}
+  .pickopt.on{background:#e4f4f7;color:#1f6f7c;font-weight:600}
+  .blist{display:grid;gap:6px}
+  .bkrow{display:grid;grid-template-columns:1fr 118px 62px 52px 82px;align-items:center;gap:10px;
+    padding:9px 10px;border-radius:8px;border:1px solid transparent}
+  .bkrow:hover{background:#f5fafb;border-color:#e4f0f3}
+  .bkmain b{display:block;font-size:12.5px;color:var(--ink);font-weight:600;letter-spacing:.2px}
+  .bkmain .bkdetail{display:block;margin-top:3px;font-size:11.5px;color:var(--mute)}
+  .bktime,.bksize{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .bksize{text-align:right}
+  .bktag{justify-self:start;font-size:11px;color:#5a7185;background:#eef4f7;border-radius:999px;padding:2px 8px}
+  .bktag.auto{color:#2f7f8c;background:#e4f4f7}
+  .bkacts{display:flex;gap:6px;justify-content:flex-end}
+  .bkacts .btn{height:24px;padding:0 9px;font-size:12px}
+  .bkacts .btn.danger{color:#c04b4b;border-color:#efcaca;background:#fff6f6}
+  .qrow .qact{display:flex;gap:6px;opacity:0;transition:.14s}
+  .qrow:hover .qact{opacity:1}
+  .qrow .qact .btn{height:24px;padding:0 9px;font-size:12px}
+  .drawer{position:fixed;top:44px;right:0;bottom:0;width:330px;background:#fff;border-left:1px solid var(--line);
+    box-shadow:-10px 0 26px rgba(24,44,64,.10);transform:translateX(102%);transition:transform .18s ease;
+    display:flex;flex-direction:column;z-index:60}
+  .drawer.on{transform:none}
+  .drawer .dh{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
+    border-bottom:1px solid var(--line);font:600 13px "Microsoft YaHei UI",sans-serif;color:var(--ink)}
+  .drawer .db{padding:14px;display:grid;gap:8px}
+  .drawer .db .hint{margin-top:4px}
+  .drawer .df{margin-top:auto;padding:12px 14px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+  /* 控制台：分类发放 / 邮件表单 */
+  .grp{margin-top:10px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .g{display:grid;grid-template-columns:1fr 62px 84px;align-items:center;gap:10px;
+    padding:8px 12px;font-size:12.5px;color:var(--ink-2);border-top:1px solid var(--line)}
+  .g:first-child{border-top:0}
+  .g:nth-child(even){background:#fbfdfe}
+  .g label{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink)}
+  .g input[type=checkbox]{width:14px;height:14px;accent-color:var(--brand)}
+  .g .n{font-family:Consolas,monospace;color:var(--ink-3);text-align:right}
+  .g .field{height:26px;text-align:center;padding:0 6px}
+  .form{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:9px 12px;margin-top:10px;font-size:12.5px}
+  .form>label{color:var(--ink-3)}
+  .form textarea{width:100%;min-height:64px;resize:vertical;padding:8px 10px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;font:12.5px/1.6 "Microsoft YaHei UI",sans-serif;color:var(--ink)}
+  .attlist{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .att{display:grid;grid-template-columns:1fr 84px 30px;gap:8px;align-items:center}
+  .att .field{height:28px;padding:0 9px}
+  .att .del{width:28px;height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;
+    color:#c04b4b;cursor:pointer;font-size:14px;line-height:1}
+  .att .del:hover{background:#fff6f6;border-color:#efcaca}
+  .recent{margin-top:8px;display:flex;flex-direction:column}
+  .rc{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:12.5px;color:var(--ink-2)}
+  .rc:nth-child(even){background:#fbfdfe}
+  .rc b{font-weight:600;color:var(--ink);font-size:12.5px}
+  .rc .rt{margin-left:auto;color:var(--ink-3);font-family:Consolas,monospace;font-size:11.5px}
+  .stat i.warn{background:var(--warn)}
+  .rows{display:flex;flex-direction:column;gap:9px}
+  .rows .r{display:flex;align-items:center;gap:9px;font-size:13px}
+  .rows .r .nm{width:76px;color:var(--ink-2)}
+  .rows .r .vl{color:var(--ink-3);font-size:12px}
+  .rows .r b{font-weight:600;color:var(--ink)}
+  .d{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--off)}
+  .d.ok{background:var(--ok)} .d.warn{background:var(--warn)}
+  .bigdate{font-size:22px;font-weight:600;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  .sub{font-size:12px;color:var(--ink-3);margin-top:3px}
+  .ipstrip{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+    border-radius:8px;padding:9px 14px;margin-top:12px;font-size:12px;color:var(--ink-3)}
+  .ipstrip b{font-family:Consolas,monospace;font-size:14px;color:var(--ink);font-weight:600}
+  .logwrap{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-top:12px;padding:0 14px}
+  .logwrap summary{cursor:pointer;list-style:none;font-size:12px;color:var(--ink-3);padding:10px 0;
+    display:flex;align-items:center;gap:6px}
+  .logwrap summary::-webkit-details-marker{display:none}
+  .logwrap summary::before{content:"▸";font-size:10px;color:#9aa9b8}
+  .logwrap[open] summary::before{content:"▾"}
+  .logwrap .log{margin:0 0 12px}
+
+  .log{background:#0f1720;border-radius:8px;padding:8px 6px;color:#b9c7d4;font:12px/1.7 Consolas,monospace;
+    height:230px;overflow:auto}
+  /* 每一条单独成行；相邻两行一深一浅，眼睛不容易串行 */
+  .log .l{display:block;padding:2px 8px;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .log .l:nth-child(even){background:rgba(255,255,255,.055)}
+  .log .t{color:#5d7085}
+  .log .ok{color:#6ddba0}
+  .log .w{color:#e0b060}
+  /* 注意：全局 .d 是 8×8 的状态圆点，日志里这两处必须整段覆盖回来，
+     否则 [CLOCK] 会被塞进 8 像素宽的盒子里、一个字一行地竖着排 */
+  .log .d{display:inline;width:auto;height:auto;border-radius:0;background:none;color:#7fb3d5}
+
+  .tip{display:flex;gap:10px;align-items:flex-start}
+  .tip .k{width:34px;height:34px;flex:0 0 auto;border-radius:8px;background:#e6f6f8;display:grid;place-items:center;color:var(--brand-ink);font-weight:700}
+
+  .acc-list{display:flex;flex-direction:column;gap:6px;overflow:auto}
+  .acc{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:6px;border:1px solid transparent;cursor:pointer}
+  .acc:hover{background:#f4f8fb}
+  .acc.on{background:#e6f6f8;border-color:#c9e9ee}
+  .acc .dot{width:6px;height:6px;border-radius:50%;background:var(--off);flex:0 0 auto}
+  .acc .dot.ok{background:var(--ok)}
+  .acc b{font-size:13px}
+  .acc span{margin-left:auto;font-size:12px;color:var(--ink-3)}
+
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:8px 12px;font-size:13px}
+  .kv dt{color:var(--ink-3)}
+  .kv dd{color:var(--ink)}
+
+  .cmd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cmd{border:1px solid var(--line);background:#fbfdfe;border-radius:6px;padding:9px 10px;cursor:pointer;text-align:left;font:inherit;transition:.14s}
+  .cmd:hover{border-color:var(--brand);background:#f0fafb}
+  .cmd b{display:block;font-size:13px}
+  .cmd span{font-size:12px;color:var(--ink-3)}
+  .console-line{display:flex;gap:8px}
+  .console-line .field{flex:1;font-family:Consolas,monospace}
+
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;cursor:pointer;transition:.16s;display:flex;gap:12px}
+  .tile:hover{border-color:var(--brand);transform:translateY(-1px);box-shadow:0 6px 16px rgba(31,111,124,.09)}
+  .tile .ic{width:38px;height:38px;border-radius:8px;background:#e6f6f8;display:grid;place-items:center;flex:0 0 auto;color:var(--brand-ink)}
+  .tile b{display:block;font-size:14px}
+  .tile p{font-size:12px;color:var(--ink-3);margin-top:3px}
+
+  .row{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line)}
+  .row:last-child{border-bottom:0}
+  .row .k{font-size:13px;color:var(--ink-2)}
+  .row .v{font-size:13px;color:var(--ink)}
+
+  .foot{color:var(--ink-3);font-size:12px;margin-top:14px;text-align:right}
+
+  .page{display:none}
+  .page.on{display:block;flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;padding-right:14px}
+  .page[data-page="console"] .subv[data-subv="cmd"] .log{height:330px}
+  .appfoot{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:2px 16px 8px 2px;color:var(--ink-3);font-size:11px;flex:none}
+  .footkey{opacity:.6}
+  .only-side{display:none}
+  .only-side.on{display:flex}
+
+  /* ---- 启动中（左栏切换视图） ---- */
+  .side.busy > *{display:none !important}
+  .side.busy > .lv{display:flex !important}
+  .lv{
+    display:none;
+    flex-direction:column;align-items:center;text-align:center;
+    padding-top:8px;animation:lvIn .28s ease both;
+  }
+  @keyframes lvIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .lvanim{width:104px;height:104px;margin:6px 0 2px;position:relative}
+  .lvanim svg{width:104px;height:104px;overflow:visible}
+  .lvtitle{font-size:15px;font-weight:600;margin-top:14px;letter-spacing:.3px}
+  .lvtitle.ok{color:#2fa36b}
+  .lvver{font-size:12px;color:var(--ink-3);margin-top:5px;font-family:Consolas,monospace}
+  .lvbar{width:100%;height:4px;border-radius:99px;background:#e3eff3;overflow:hidden;margin:16px 0 0}
+  .lvbar i{display:block;height:100%;width:0;background:var(--act);border-radius:99px;transition:width .18s linear}
+  .lvrows{width:100%;margin-top:14px;display:flex;flex-direction:column;gap:7px}
+  .lvrows div{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3)}
+  .lvrows b{font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .lvrows b.step{animation:lvStep .3s ease both;color:var(--brand-ink)}
+  @keyframes lvStep{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:none}}
+  .lvfail .lvtitle{color:#c04b4b}
+  .lv .btn{margin-top:18px}
+  .navgrp{margin:18px 0 4px;padding:0;font-size:11px;letter-spacing:.08em;color:#93a4b3}
+  .nav2.sub{padding-left:11px;font-size:13px}
+  .nav2.sub.on{background:#eef7f9;color:#1b7f8e}
+  .selcol{width:96px;white-space:nowrap}
+  .selcol a{margin-right:10px;color:#2b8a9d;cursor:pointer;font-size:12px;font-weight:400}
+  .selcol a:hover{text-decoration:underline}
+
+  /* ── 微交互（2026-12-12）：按压 / 悬停 / 聚焦；时长与曲线统一在这两行调 ── */
+  :root{--d1:120ms;--d2:180ms;--epop:cubic-bezier(.25,1.35,.4,1);--e-ui:cubic-bezier(.25,1.4,.5,1);interpolate-size:allow-keywords}
+  .chkline{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;color:var(--ink-2)}
+  .chkline input{width:14px;height:14px}
+
+  .btn,.chip,.cmd,.tile,.addcard,.ar,.acct,.qrow,
+  .hist .h,.nav2,.mode,.pickopt,.acc,.ui-prow,.ui-dok,.ui-dno{
+    transition:transform var(--d1) var(--epop),
+               background-color var(--d1) ease,
+               border-color var(--d1) ease,
+               box-shadow var(--d2) ease,
+               color var(--d1) ease;
+  }
+  nav button,.seg button,.iconrow button,.winbtns button{
+    transition:transform var(--d1) var(--epop),
+               background-color var(--d1) ease,
+               color var(--d1) ease,
+               border-color var(--d1) ease,
+               opacity var(--d1) ease;
+  }
+  /* 卡片与行悬停轻抬 */
+  .tile:hover,.addcard:hover,.qrow:hover{transform:translateY(-1px)}
+  /* 按下统一缩 0.98、沉 1px，松手按同一条曲线弹回（写在悬停之后，按住时压过悬停） */
+  .btn:active,.chip:active,.cmd:active,.addcard:active,.ar:active,
+  .qrow:active,.hist .h:active,.nav2:active,.mode:active,.pickopt:active,.acc:active,
+  .ui-prow:active,.ui-dok:active,.ui-dno:active,
+  nav button:active,.seg button:active,.iconrow button:active,.winbtns button:active{
+    transform:translateY(1px) scale(.98);
+  }
+  .tile:active{transform:translateY(0) scale(.985)}
+  .iconrow button:active{transform:translateY(1px) scale(.96)}
+  .btn:disabled:active{transform:none}
+  /* 卡片/行里内含按钮时，只让按钮自己动，避免外层再缩一次（0.98×0.98） */
+  .tile:has(.btn:active),.qrow:has(.btn:active),.ar:has(.btn:active),.hist .h:has(.hdel:active){
+    transform:none;
+  }
+  .qrow:hover:has(.btn:active){transform:none}
+
+  /* 列表行悬停时左边滑出一条指示条 */
+  .ar,.qrow,.hist .h{position:relative}
+  .ar::before,.qrow::before,.hist .h::before{
+    content:"";position:absolute;left:0;top:50%;width:2px;height:0;border-radius:2px;
+    background:var(--brand-deep);transform:translateY(-50%);
+    transition:height var(--d1) var(--epop);pointer-events:none;
+  }
+  .ar:hover::before,.qrow:hover::before,.hist .h:hover::before{height:56%}
+
+  /* 输入控件聚焦：边框提亮 + 柔光环 */
+  .field:focus,input.field:focus,select.field:focus,textarea.field:focus,.field:focus-within{
+    border-color:var(--brand);box-shadow:0 0 0 3px rgba(47,147,161,.14);outline:none;
+  }
+  input[type=checkbox]{accent-color:var(--brand);transition:transform var(--d1) var(--epop)}
+  input[type=checkbox]:active{transform:scale(.88)}
+
+  /* 键盘 Tab 过去给个可见的环 */
+  .btn:focus-visible,.chip:focus-visible,.nav2:focus-visible,nav button:focus-visible,
+  .iconrow button:focus-visible,.ui-dok:focus-visible,.ui-dno:focus-visible{
+    outline:2px solid rgba(47,147,161,.38);outline-offset:2px;
+  }
+
+  /* 减动效：系统设置或 window.__oslAnim=false 时只留颜色变化 */
+  @media (prefers-reduced-motion:reduce){
+    .btn,.chip,.cmd,.tile,.addcard,.ar,.acct,.qrow,.hist .h,.nav2,.mode,.pickopt,.acc,
+    .ui-prow,.ui-dok,.ui-dno,nav button,.seg button,.iconrow button,.winbtns button{
+      transition:background-color var(--d1) ease,border-color var(--d1) ease,color var(--d1) ease;
+    }
+    .tile:hover,.addcard:hover,.qrow:hover{transform:none}
+  }
+  .ui-nomove .btn:active,.ui-nomove .chip:active,.ui-nomove .cmd:active,.ui-nomove .tile:active,
+  .ui-nomove .addcard:active,.ui-nomove .ar:active,.ui-nomove .acct:active,.ui-nomove .qrow:active,
+  .ui-nomove .hist .h:active,.ui-nomove .nav2:active,.ui-nomove .mode:active,.ui-nomove .pickopt:active,
+  .ui-nomove .acc:active,.ui-nomove .ui-prow:active,.ui-nomove .ui-dok:active,.ui-nomove .ui-dno:active,
+  .ui-nomove nav button:active,.ui-nomove .seg button:active,.ui-nomove .iconrow button:active,
+  .ui-nomove .winbtns button:active{transform:none!important}
+  .ui-nomove .tile:hover,.ui-nomove .addcard:hover,.ui-nomove .qrow:hover{transform:none}
+  .ui-nomove .pick.on .pickpop,.ui-nomove .acct.open .ar-detail{animation:none}
+  @media (prefers-reduced-motion:reduce){
+    .pick.on .pickpop,.acct.open .ar-detail{animation:none}
+  }
+</style>
+
+</head>
+<body>
+<div class="app">
+
+  <div id="boot">
+    <div class="bdots"><i></i><i></i><i></i></div>
+    <div class="bname">OSL · 开放空间<small>OPEN SPACE LAUNCHER</small></div>
+  </div>
+
+  <div class="titlebar">
+    <div class="brand"><b>OSL</b><span>· 开放空间</span></div>
+
+    <nav id="nav">
+      <button data-page="start" class="on">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 6.4v11.2l8.4-5.6z"/></svg>启动
+      </button>
+      <button data-page="account">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.4 19.4c.6-3.5 3.3-5.3 6.6-5.3s6 1.8 6.6 5.3"/></svg>账号
+      </button>
+      <button data-page="console">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.8" width="17.2" height="14.4" rx="2.6"/><path d="M7.4 9.6l2.9 2.6-2.9 2.6M13.4 15h3.6"/></svg>控制台
+      </button>
+      <button data-page="settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>设置
+      </button>
+    </nav>
+
+    <div class="winbtns">
+      <button title="最小化" aria-label="最小化" onclick="oslWin('min')"><svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 6h6.8"/></svg></button>
+      <button class="cl" title="关闭" aria-label="关闭" onclick="oslWin('close')"><svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l6 6M9 3L3 9"/></svg></button>
+    </div>
+  </div>
+
+  <div class="body wide">
+
+    <div class="side only-side on" data-side="start">
+      <div class="seg" id="seg">
+        <button class="on" data-m="local">本机</button>
+        <button data-m="join">联机</button>
+      </div>
+
+      <div class="m-local" id="pLocal">
+      <div class="avwrap"><div class="bigav" data-tip="点头像下面那排图标里的相机，换一张 256×256 的图">星</div></div>
+      <div class="acname">—</div>
+      <div class="acmeta" data-tip="uid 是存档里的账号编号，跟官方服的不是一套">正在读取账号…</div>
+
+      <div class="iconrow">
+        <button title="切换账号" aria-label="切换账号">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6h11.2M12.5 5.9l2.8 2.7-2.8 2.7"/><path d="M20 15.4H8.8M11.5 12.7l-2.8 2.7 2.8 2.7"/></svg>
+        </button>
+        <button title="编辑资料" aria-label="编辑资料">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 19.4l.8-3.6L15.6 5.6a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.4 19.2z"/><path d="M14.5 6.7l2.8 2.8"/></svg>
+        </button>
+        <button title="更换头像" aria-label="更换头像">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.9 9.5h2.9l1.4-2.2h7.6l1.4 2.2h2.9v8.1a1.7 1.7 0 0 1-1.7 1.7H5.6a1.7 1.7 0 0 1-1.7-1.7z"/><circle cx="12" cy="13.6" r="3.2"/></svg>
+        </button>
+      </div>
+
+      </div>
+
+      <div class="m-join" id="pJoin">
+        <div class="lbl" style="margin-top:14px">主机地址<span class="mini" id="jSelfIp">IP 和账号问主机要</span></div>
+        <input class="field" id="jHost" list="hostList" style="font-family:Consolas,monospace" placeholder="对方主机 IP（问主机要）">
+        <datalist id="hostList"></datalist>
+        <div class="pair">
+          <div><div class="lbl" style="margin-top:10px">uid</div><input class="field" id="jUid" style="font-family:Consolas,monospace" placeholder="1000001"></div>
+          <div><div class="lbl" style="margin-top:10px">用户名</div><input class="field" id="jName" placeholder="朋友建的号"></div>
+        </div>
+        <button class="btn block" id="btnPing" style="margin-top:12px">连通性测试</button>
+        <div class="ping" id="pingRes"><i></i><span>还没测过</span></div>
+      </div>
+
+      <div class="lv" id="launchView">
+        <div class="lvanim" id="lvAnim"></div>
+        <div class="lvtitle" id="lvTitle">正在启动游戏</div>
+        <div class="lvver" id="lvVer">单机模式 · 正在读取…</div>
+        <div class="lvbar"><i id="lvBar"></i></div>
+        <div class="lvrows">
+          <div><span>当前步骤</span><b class="step" id="lvStep">准备中</b></div>
+          <div><span>已用时长</span><b id="lvElapsed">0.0 s</b></div>
+          <div><span>启动进度</span><b id="lvPct2">0 %</b></div>
+        </div>
+        <button class="btn block" id="lvCancel">取消启动</button>
+      </div>
+
+      <div class="spacer"></div>
+      <button class="btn primary big" id="btnMain">启动游戏</button>
+      <div class="row2">
+        <button class="btn" id="btnStop">停止游戏</button>
+        <button class="btn" id="btnDiagPack">导出诊断包</button>
+      </div>
+    </div>
+
+    <div class="side only-side" data-side="account">
+      <div class="lbl">账号</div>
+      <button class="nav2 on" data-subv="list">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.6" cy="8.6" r="3.1"/><path d="M3.8 19.4c.5-3.1 2.7-4.7 5.8-4.7s5.3 1.6 5.8 4.7"/><path d="M16.4 6.3a2.9 2.9 0 0 1 0 5.4M17.6 15c1.5.6 2.4 1.9 2.6 3.8"/></svg>
+        账号管理
+      </button>
+      <button class="nav2" data-subv="tpl">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 8.4 12 4.6l7.8 3.8-7.8 3.8z"/><path d="M4.2 12.6 12 16.4l7.8-3.8"/><path d="M4.2 16.8 12 20.6l7.8-3.8"/></svg>
+        存档模板
+      </button>
+
+      <div class="spacer"></div>
+      <div class="sidefoot" id="sideFoot">—</div>
+    </div>
+
+    <div class="side only-side" data-side="console">
+      <div class="lbl">控制台</div>
+      <button class="nav2 on" data-subv="quick">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 3.2 6.2 13.4h4.8l-1 7.4 7.4-10.4h-4.9z"/></svg>
+        快捷发放
+      </button>
+      <button class="nav2" data-subv="mail">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="5.6" width="17.2" height="12.8" rx="2.4"/><path d="m4.8 7.4 7.2 5.2 7.2-5.2"/></svg>
+        邮件
+      </button>
+      <button class="nav2" data-subv="cmd">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.8" width="17.2" height="14.4" rx="2.6"/><path d="M7.4 9.2l2.8 2.8-2.8 2.8M13.6 14.8h3.4"/></svg>
+        指令发放
+      </button>
+      <button class="nav2" data-subv="backup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="4.6" width="16.8" height="4.4" rx="1.4"/><path d="M5.2 9v9.3a1.7 1.7 0 0 0 1.7 1.7h10.2a1.7 1.7 0 0 0 1.7-1.7V9"/><path d="M10 12.8h4"/></svg>
+        备份还原
+      </button>
+      <button class="nav2" data-subv="diag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.4 20.4 19H3.6z"/><path d="M12 9.9v4.1M12 16.9v.1"/></svg>
+        诊断包
+      </button>
+      <div class="navgrp">道具列表</div>
+      <button class="nav2 sub" data-subv="items" data-mode="all">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        全部道具
+      </button>
+      <button class="nav2 sub" data-subv="items" data-mode="fav">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L4.5 10l5.2-.8z"/></svg>
+        收藏
+      </button>
+
+      <div class="spacer"></div>
+    </div>
+
+    <div class="side only-side" data-side="settings">
+      <div class="lbl">设置</div>
+      <button class="nav2 on" data-subv="general">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        常规
+      </button>
+      <button class="nav2" data-subv="ports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 3.6v4.2M14.8 3.6v4.2"/><path d="M6.8 7.8h10.4v3.1a5.2 5.2 0 0 1-10.4 0z"/><path d="M12 16.1v4.3"/></svg>
+        端口与代理
+      </button>
+      <button class="nav2" data-subv="logs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.8h7.2L19 9.4v10.8H6z"/><path d="M13.2 3.8v5.6H19"/><path d="M9 13.2h6M9 16.2h4"/></svg>
+        日志
+      </button>
+      <button class="nav2" data-subv="help">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.8.3-1 .9-1 1.7"/><path d="M12 16.6v.1"/></svg>
+        帮助
+      </button>
+      <button class="nav2" data-subv="about">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 11.2v5.2M12 8.1v.1"/></svg>
+        关于
+      </button>
+
+      <div class="spacer"></div>
+    </div>
+
+    <div class="main">
+
+      <section class="page on" data-page="start">
+
+        <div class="grid-3">
+          <div class="stat" data-tip="本地假服务端：管账号、存档、道具；21000 是 HTTP，11033 是游戏 gate"><span><i id="stSrvDot"></i>服务端<span class="hint" id="updAgo" style="margin-left:auto">正在读取…</span></span><div class="brow"><b style="color:var(--ink-3)" id="stSrv">未启动</b><span class="hint">21000 · 11033</span></div></div>
+          <div class="stat" data-tip="mitmproxy 监听 18080，把游戏的请求转给本地服务端"><span><i id="stPrxDot"></i>加速代理</span><div class="brow"><b style="color:var(--ink-3)" id="stPrx">未启动</b><span class="hint">18080</span></div></div>
+          <div class="stat" data-tip="游戏进程本身；11033 通说明已经连上本地服务端"><span><i id="stGmDot"></i>游戏</span><div class="brow"><b style="color:var(--ink-3)" id="stGm">未启动</b><span class="hint" id="stGmHint">—</span></div></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h4>游戏日期</h4>
+          <div class="brow"><div class="bigdate" data-tip="游戏内看到的日期由这里决定；往前调会导致聊天提示速度过快，重登即可">—</div><span class="hint" id="clockSeason">未设置</span></div>
+          <div class="brow" style="margin-top:8px">
+            <span class="hint" id="clockLine" data-tip="「回到今天」把游戏时间恢复成现实时间">游戏时间 —</span>
+            <button class="btn" id="clockBack" style="height:26px;padding:0 10px;font-size:12px">回到今天</button>
+          </div>
+        </div>
+
+        <div class="card" data-only="local" style="margin-top:12px">
+          <h4>当前账号</h4>
+          <div class="brow"><b style="font-size:15px">—</b><span class="hint">正在读取账号…</span></div>
+        </div>
+
+        <div class="card" data-only="local" style="margin-top:12px">
+          <h4>在线账号<span class="hint">悬停行尾可踢下线</span></h4>
+          <div class="onl">
+            <div class="hint" style="padding:8px 0">正在读取在线账号…</div>
+          </div>
+        </div>
+
+        <div class="card" data-only="join" style="margin-top:12px">
+          <h4>最近连接<span class="hint">点一行填入左边</span><span class="hintlink" id="joinHistClr">清空</span></h4>
+          <div class="hist" id="joinHist">
+            <div class="histEmpty">正在读取…</div>
+          </div>
+        </div>
+
+        <div class="ipstrip">
+          <span>本机 IP</span>
+          <b>—</b>
+        </div>
+
+        <details class="logwrap" id="startLogWrap">
+          <summary>最近日志<span class="hint" id="startLogHint" style="margin-left:auto">展开读取</span></summary>
+          <div class="log" id="startLog"><div class="hint" style="padding:6px 2px">展开后读取启动器日志末尾几十行</div></div>
+        </details>
+
+      </section>
+
+      <section class="page" data-page="account">
+        <div class="subv on" data-subv="list">
+        <div class="card">
+          <h4>账号管理<span class="hint" id="accCount">—</span></h4>
+          <div class="arlist" id="accList"></div>
+
+          <button class="btn primary" id="btnAccNew" style="margin-top:10px">新建账号…</button>
+        </div>
+
+        <div class="card">
+          <h4>最近操作</h4>
+          <div class="log" id="opsLog" style="height:150px">
+  <div class="l" style="opacity:.55">正在读取…</div>
+</div>
+        </div>
+        </div>
+
+        <div class="subv" data-subv="tpl">
+          <div class="card">
+            <h4>存档模板<span class="hint" id="tplHint">新建账号时可直接套用</span></h4>
+
+            <div class="tgrid" id="tplGrid">
+              <div class="hint" style="padding:10px 2px">正在读取模板…</div>
+            </div>
+
+            <button class="btn addcard">+ 新建模板 / 从文件导入…</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" data-page="console">
+        <div class="subv on" data-subv="quick">
+          <div class="card">
+            <h4>游戏时间<span class="hint">改的是客户端认的「现在」，家园主题跟着变</span></h4>
+            <div class="console-line">
+              <input class="field" id="clockIn" value="2026-08-20">
+              <button class="btn primary" data-cmd="clock">应用</button>
+              <button class="btn" data-cmd="clock 0">回到今天</button>
+            </div>
+            <div class="hint" style="margin-top:9px">时间往前调会导致聊天提示速度过快，重新登录游戏即可。</div>
+          </div>
+
+          <div class="card">
+            <h4>快捷发放</h4>
+            <div class="target">
+              发给
+              <div class="pick" data-pick="1000001"></div>
+            </div>
+
+            <div id="quickList"></div>
+            <div class="acts" style="margin-top:10px">
+              <button class="btn" id="quickNew">+ 新建</button>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="subv" data-subv="mail">
+          <div class="card">
+            <h4>写邮件</h4>
+            <div class="form">
+              <label>收件人</label>
+              <div class="pick" data-pick="1000001"></div>
+              <label>标题</label>
+              <input class="field" id="mailTitle" placeholder="例如：新手礼包">
+              <label>正文</label>
+              <textarea id="mailBody" placeholder="想说点什么都行，留空也能发。"></textarea>
+              <label>有效期</label>
+              <div style="display:flex;align-items:center;gap:8px"><input class="field" id="mailDays" style="width:76px;text-align:center" value="30"><span class="hint">天</span></div>
+            </div>
+
+            <div class="attlist" id="att">
+              <div class="att"><input class="field" placeholder="道具 id 或名字"><input class="field" placeholder="数量"><button class="del">×</button></div>
+            </div>
+            <div class="acts" style="margin-top:10px">
+              <button class="btn" id="addAtt">+ 加一件</button>
+              <button class="btn" id="fillStarter">填新手礼包</button>
+              <span class="hint" style="align-self:center">也可以从「道具列表」勾好再送过来</span>
+            </div>
+
+            <div class="acts" style="margin-top:14px">
+              <button class="btn primary" data-cmd="mail" id="mailGo">发送</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h4>最近发出<span class="hint">最近 5 封</span></h4>
+            <div class="recent" id="mailRecent">
+              <div class="hint" style="padding:6px 2px">正在读取发送记录…</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subv" data-subv="items">
+          <div class="card">
+            <h4>道具列表<span class="hint" id="itemCount">—</span></h4>
+            <div class="target">
+              发给
+              <div class="pick" data-pick="1000001"></div>
+            </div>
+
+            <div class="fbar">
+              <input class="field" id="itemQ" placeholder="搜名字或 id，例如 星石 / 102 / 交子">
+              <select class="field" id="catSel">
+                <option value="all">全部分类</option>
+                <option>货币</option><option>角色</option><option>映像</option>
+                <option>消耗品</option><option>时装</option><option>武器</option><option>家具</option>
+                <option>外观</option><option>图鉴</option><option>文档</option><option>台词</option>
+              </select>
+              <button class="btn" id="btnItemSearch">搜索</button>
+            </div>
+
+            <table class="tbl" id="itemTbl">
+              <thead><tr>
+                <th class="selcol"><a id="selAll">全选</a><a id="selNone">取消全选</a></th>
+                <th>名字</th><th>id</th><th>类型</th><th style="text-align:right">持有</th><th class="qtyh">数量</th>
+              </tr></thead>
+              <tbody>
+                <tr><td class="chk"><input type="checkbox" checked></td><td class="nm">星石</td><td class="id">102</td><td>货币</td><td class="num">1,234</td><td class="qtyc"><input class="field qty" value="1"></td></tr>
+                <tr><td class="chk"><input type="checkbox"></td><td class="nm">菱石</td><td class="id">103</td><td>货币</td><td class="num">56</td><td class="qtyc"><input class="field qty" value="1"></td></tr>
+                <tr><td class="chk"><input type="checkbox"></td><td class="nm">交子</td><td class="id">6039</td><td>货币</td><td class="num">98,000</td><td class="qtyc"><input class="field qty" value="1"></td></tr>
+                <tr><td class="chk"><input type="checkbox"></td><td class="nm">ROTA 点数</td><td class="id">119</td><td>货币</td><td class="num">10,000</td><td class="qtyc"><input class="field qty" value="1"></td></tr>
+                <tr><td class="chk"><input type="checkbox"></td><td class="nm">ROTA 积分</td><td class="id">122</td><td>货币</td><td class="num">5,000</td><td class="qtyc"><input class="field qty" value="1"></td></tr>
+                <tr><td class="chk"><input type="checkbox"></td><td class="nm">体力</td><td class="id">10</td><td>消耗品</td><td class="num">200</td><td class="qtyc"><input class="field qty" value="1"></td></tr>
+                <tr><td class="chk"><input type="checkbox"></td><td class="nm">经验</td><td class="id">1</td><td>消耗品</td><td class="num">500</td><td class="qtyc"><input class="field qty" value="1"></td></tr>
+                <tr><td class="chk"><input type="checkbox"></td><td class="nm">能量饮料（小）</td><td class="id">190</td><td>消耗品</td><td class="num">0</td><td class="qtyc"><input class="field qty" value="1"></td></tr>
+                <tr><td class="chk"><input type="checkbox"></td><td class="nm">钓鱼竿</td><td class="id">710</td><td>工具</td><td class="num">1</td><td class="qtyc"><input class="field qty" value="1"></td></tr>
+                <tr><td class="chk"><input type="checkbox"></td><td class="nm">捕虫网</td><td class="id">711</td><td>工具</td><td class="num">1</td><td class="qtyc"><input class="field qty" value="1"></td></tr>
+              </tbody>
+            </table>
+
+            <div class="tfoot">
+              <span class="hint" id="pickSum">已选 1 件</span>
+              <div style="margin-left:auto;display:flex;gap:8px">
+                <button class="btn" id="favPick">收藏</button>
+                <button class="btn" id="givePick">直接入包</button>
+                <button class="btn primary" id="toMail">发至邮箱</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subv" data-subv="cmd">
+          <div class="card">
+            <h4>指令发放</h4>
+            <div class="target">
+              发给
+              <div class="pick" data-pick="1000001"></div>
+            </div>
+
+            <div class="console-line">
+              <input class="field" id="cmdIn" placeholder="clock 2026-08-20 ／ give all ／ time 3600 ／ kick 1000001">
+              <button class="btn primary" id="cmdGo">执行</button>
+            </div>
+            <div class="chips" id="cmdChips">
+              <button class="chip" data-cmd="give all">give all</button>
+              <button class="chip" data-cmd="give 102 10000">give 102 10000</button>
+              <button class="chip" data-cmd="clock 2026-08-20">clock 2026-08-20</button>
+              <button class="chip" data-cmd="clock 0">clock 0</button>
+              <button class="chip" data-cmd="time 3600">time 3600</button>
+              <button class="chip" data-cmd="save">save</button>
+            </div>
+            <div class="hint" style="margin-top:10px">
+              <code>give</code> 发东西　<code>clock</code> 换家园季节　<code>time</code> 改当天时刻　<code>kick</code> 踢下线　<code>save</code> 立刻落盘
+            </div>
+          </div>
+
+          <div class="card">
+            <h4>输出</h4>
+            <div class="log" id="cmdLog"></div>
+          </div>
+        </div>
+
+        <div class="subv" data-subv="backup">
+          <div class="card">
+            <h4>备份<span class="hint">整库快照，含全部账号</span></h4>
+            <div class="acts" style="margin-bottom:10px">
+              <button class="btn primary" id="btnBackupNow">立即备份</button>
+              <button class="btn" id="btnBackupOpen">打开目录</button>
+            </div>
+            <div class="blist" id="bakList"></div>
+            <div class="hint" style="margin-top:10px">回档会用这份覆盖当前 player.db，旧库自动存成 .before-restore；备份前会先让服务端落一次盘。</div>
+            <div class="hint">自动快照每 30 分钟检查一次，停止游戏时再检查一次；有变化才存，保留最近 10 份。可在「设置 → 常规」关闭自动备份。</div>
+          </div>
+        </div>
+
+        <div class="subv" data-subv="diag">
+          <div class="card">
+            <h4>环境预检</h4>
+            <div class="log" id="preLog" style="min-height:120px">
+              <span class="l"><span class="hint">正在预检…</span></span>
+            </div>
+            <div class="acts" style="margin-top:12px">
+              <button class="btn primary" id="btnPreflight">重新预检</button>
+              <button class="btn" id="btnDiagPack2">导出诊断包</button>
+            </div>
+          </div>
+          <div class="card">
+            <h4>日志</h4>
+            <div class="hint" style="margin-bottom:8px">最近 200 行，可直接复制给朋友</div>
+            <div class="acts">
+              <button class="btn" id="btnOpenLogs">打开日志目录</button>
+              <button class="btn" id="btnCopyErr">复制最近错误</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="drawer" id="qdrawer">
+        <div class="dh"><span id="qdrawerTitle">新建快捷</span><button class="btn" id="qClose" style="height:24px;padding:0 9px;font-size:12px">关闭</button></div>
+        <div class="db">
+          <label class="hint">名字</label>
+          <input class="field" id="qName" placeholder="例如 发全部资源">
+          <label class="hint">一句说明</label>
+          <input class="field" id="qDesc" placeholder="例如 21 封邮件 / 10,123 件">
+          <label class="hint">命令</label>
+          <input class="field" id="qCmd" placeholder="give all　（{uid} 换当前账号，{n} 换数量）">
+        </div>
+        <div class="df">
+          <button class="btn" id="qCancel">取消</button>
+          <button class="btn primary" id="qSave">保存</button>
+        </div>
+      </div>
+
+      <section class="page" data-page="settings">
+        <div class="subv on" data-subv="general">
+          <div class="card">
+            <h4>客户端</h4>
+            <div class="target">
+              路径
+              <input id="clientPath" class="field" style="flex:1;height:28px" placeholder="未设置，点「浏览」选 launcher.exe，也可以直接粘路径再回车">
+              <button class="btn" id="btnBrowseGame">浏览</button>
+              <button class="btn" id="btnAutoGame">自动检测</button>
+            </div>
+            <dl class="kv" style="margin-top:10px">
+              <dt>状态</dt><dd id="clientState">正在检查…</dd>
+              <dt>登录组件</dt><dd><span id="restoreState">已替换（原件已备份）</span></dd>
+            </dl>
+            <div class="row2" style="margin-top:10px">
+              <button class="btn" id="btnRestore" data-tip="把替换过的 PCSDKUI.exe 换回官方原件">还原登录组件</button>
+            </div>
+            <div class="hint l" id="restoreHint">只在没开游戏时能还原；还原后单机模式需要重新启动游戏。</div>
+          </div>
+          <div class="card">
+            <h4>使用习惯</h4>
+            <dl class="kv">
+              <dt>点关闭按钮时</dt><dd>
+                <label class="chkline"><input type="checkbox" id="closeTrayChk"> 最小化到系统托盘</label>
+              </dd>
+            </dl>
+          </div>
+          <div class="card">
+            <h4>自动备份<span class="hint">每 30 分钟 / 停止时</span></h4>
+            <dl class="kv">
+              <dt>存档快照</dt><dd>
+                <label class="chkline"><input type="checkbox" id="autoBackupChk"> 自动生成存档快照</label>
+              </dd>
+            </dl>
+            <div class="hint l">有变化才存，保留最近 10 份自动快照；只清理自动快照，手动备份不受影响。</div>
+          </div>
+        </div>
+
+        <div class="subv" data-subv="ports">
+          <div class="card">
+            <h4>端口<span class="hint">端口固定，被占用会提示</span></h4>
+            <dl class="kv">
+              <dt>游戏代理</dt><dd><b class="pv" data-k="proxy_port" data-n="proxy" data-tip="游戏流量走这个口，被别的抓包工具占了会起不来">18080</b>　固定，被占用会报错<span class="pstate" data-n="proxy"></span></dd>
+              <dt>服务端 HTTP</dt><dd><b class="pv" data-k="server_port" data-n="http" data-tip="启动器后端和假服务端之间的接口">21000</b><span class="pstate" data-n="http"></span></dd>
+              <dt>GM 接口</dt><dd><b class="pv" data-k="gm_port" data-n="gm" data-tip="发道具、改时间用的管理接口，只监听 127.0.0.1">21001</b>　仅本机<span class="pstate" data-n="gm"></span></dd>
+              <dt>游戏 gate</dt><dd><b class="pv" data-k="gate_port" data-n="gate" data-tip="客户端连服务器的端口，显示「11033 通」就是它">11033</b><span class="pstate" data-n="gate"></span></dd>
+            </dl>
+            <div class="acts" style="margin-top:12px">
+              <button class="btn" id="btnPortTest">测试占用</button>
+            </div>
+          </div>
+          <div class="card">
+            <h4>系统代理</h4>
+            <dl class="kv">
+              <dt>当前</dt><dd>启动时自动设成 127.0.0.1:18080</dd>
+              <dt>退出时</dt><dd>按启动前的快照还原</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="subv" data-subv="logs">
+          <div class="card">
+            <h4>日志<span class="hint">位置：日志\</span></h4>
+            <dl class="kv">
+              <dt>启动器</dt><dd>electron.log</dd>
+              <dt>服务端</dt><dd>ofps_console.log</dd>
+              <dt>代理</dt><dd>mitm_console.log</dd>
+              <dt>保留</dt><dd>最近 7 天</dd>
+            </dl>
+            <div class="acts" style="margin-top:12px">
+              <button class="btn" id="btnOpenLogs2">打开目录</button>
+              <button class="btn" id="btnCopyErr2">复制最近错误</button>
+              <button class="btn" id="btnClearLogs">清空旧日志</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="subv" data-subv="help">
+          <div class="card">
+            <h4>帮助<span class="hint">五篇，点开在启动器里看</span></h4>
+            <div class="helplist">
+              <button class="helprow" data-help="start">
+                <span class="hb">1</span>
+                <span class="ht"><b>使用说明</b><span>第一次进游戏、账号与存档、联机和退出顺序</span></span>
+                <span class="ha">›</span>
+              </button>
+              <button class="helprow" data-help="garden">
+                <span class="hb">2</span>
+                <span class="ht"><b>家园主题</b><span>改游戏日期换季节装饰，常用日期和完整时间段</span></span>
+                <span class="ha">›</span>
+              </button>
+              <button class="helprow" data-help="pool">
+                <span class="hb">3</span>
+                <span class="ht"><b>卡池时间</b><span>43 轮角色池的开放时间和池号，按角色分组</span></span>
+                <span class="ha">›</span>
+              </button>
+              <button class="helprow" data-help="items">
+                <span class="hb">4</span>
+                <span class="ht"><b>道具列表</b><span>搜索、分类、发放到背包或邮箱，以及收藏</span></span>
+                <span class="ha">›</span>
+              </button>
+              <button class="helprow" data-help="trouble">
+                <span class="hb">5</span>
+                <span class="ht"><b>常见问题</b><span>配置获取失败、端口占用、联机、存档和日志</span></span>
+                <span class="ha">›</span>
+              </button>
+            </div>
+            <div class="hint l" style="margin-top:10px">帮助页是本地文件，不联网；帮助窗口里按 Ctrl+P 可以打印或存成 PDF，Esc 关闭。</div>
+          </div>
+        </div>
+
+        <div class="subv" data-subv="about">
+          <div class="card">
+            <h4>版本</h4>
+            <dl class="kv">
+              <dt>启动器</dt><dd id="aboutVer" data-date="2026-12-14">OSL 0.6.2 · 2026-12-14</dd>
+              <dt>服务端</dt><dd id="aboutSrv">ofps-server</dd>
+              <dt>数据</dt><dd id="aboutData">—</dd>
+              <dt>许可</dt><dd>AGPL-3.0</dd>
+            </dl>
+          </div>
+
+          <div class="card" id="updateCard">
+            <h4>更新</h4>
+            <dl class="kv">
+              <dt>当前</dt><dd id="updCurrent">—</dd>
+              <dt>最新</dt><dd id="updLatest">还没检查</dd>
+              <dt>更新包</dt><dd id="updPack">—</dd>
+            </dl>
+            <div class="hint l" id="updResult" style="white-space:pre-line"></div>
+            <div class="acts" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+              <button class="btn" id="btnCheckUpdate">检查更新</button>
+              <button class="btn primary" id="btnApplyUpdate" style="display:none">安装更新</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h4>开发人员</h4>
+            <div class="cred">
+              <div class="c"><b>星晞</b><span class="why">设计 · 测试 · 全部产品决定</span></div>
+              <div class="c"><b>小鲸鱼</b><span class="why">DeepSeek-V4.1-Flash · 代码实现 · 排障 · 文档</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h4>参考过的项目</h4>
+            <div class="cred">
+              <div class="c"><b>of-ps</b><span class="lic">AGPL-3.0</span><span class="why">服务端底座，在其上修改与扩展</span><a href="https://github.com/byzp/of-ps">byzp/of-ps</a></div>
+              <div class="c"><b>PCL2（龙腾猫跃）</b><span class="lic">自定义许可</span><span class="why">界面观感与交互参考</span><a href="https://github.com/Meloong-Git/PCL">Meloong-Git/PCL</a></div>
+              <div class="c"><b>miaomiao-launcher</b><span class="lic">未声明许可</span><span class="why">便携包结构与数据采集流程参考</span><a href="https://github.com/inori-dream/miaomiao-launcher">inori-dream/miaomiao-launcher</a></div>
+              <div class="c"><b>Lolo</b><span class="lic">Apache-2.0</span><span class="why">协议资料与服务端方案参考</span><a href="https://github.com/BanterSR/Lolo">BanterSR/Lolo</a></div>
+            </div>
+            <div class="hint l">联机使用 Radmin LAN（第三方软件，不随本项目提供）。</div>
+          </div>
+
+          <div class="card">
+            <h4>反馈</h4>
+            <div class="long">反馈与交流 QQ 群：<b>892324637</b></div>
+            <div class="hint l">反馈问题时请附上「设置 → 日志」里导出的诊断包。</div>
+          </div>
+
+          <div class="card">
+            <h4>游戏与素材</h4>
+            <div class="long">《开放空间》（Over Field）由上海隆匠网络科技有限公司（犬酱组）研发，重庆聚购科技发展有限公司出版，四川星期零信息科技有限公司运营。批文号 国新出审〔2024〕1948 号 · 版号 ISBN 978-7-498-13977-1。</div>
+            <div class="long" style="margin-top:10px">游戏客户端、美术、音频与配置表数据的版权归原权利方所有。本项目不含客户端本体，仅包含单机运行所需的配置表与少量游戏贴图；仅供个人留存与研究，不作商业用途，请勿二次分发。官方服务器已于 2026-12-04 提前停止运营。</div>
+          </div>
+
+          <div class="card">
+            <h4>维护</h4>
+            <div class="acts">
+              <button class="btn danger" id="btnRestore2" data-tip="把替换过的 PCSDKUI.exe 换回官方原件">还原登录组件</button>
+            </div>
+            <div class="hint l">换回官方原件，下次启动会自动替换。</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="appfoot"><span id="footVer" data-date="2026-12-14">v0.6.2 · 2026-12-14</span><span class="footkey">Ctrl+R 全局刷新</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const nav = document.getElementById('nav');
+  const sides = document.querySelectorAll('[data-side]');
+  const pages = document.querySelectorAll('.page');
+
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('button[data-page]');
+    if (!b) return;
+    const key = b.dataset.page;
+    nav.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    if (window.UI && window.UI.pageTo) { window.UI.pageTo(key); return }
+    sides.forEach(s => s.classList.toggle('on', s.dataset.side === key));
+    pages.forEach(p => p.classList.toggle('on', p.dataset.page === key));
+    document.querySelector('.body').classList.toggle('wide', key === 'start');
+  });
+
+  // 本机 / 联机切换：旧面板先淡出收起，新面板再淡入轻抬（跟页面切换同一套手感）
+  function segSwap (show, hide) {
+    if (!show) return
+    const red = window.__oslAnim === false ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    segSwap.n = (segSwap.n || 0) + 1;
+    const my = segSwap.n;
+    // 连点时不叠动画：把两头上一轮的动画都收掉，免得 fill 残留把面板留在透明态
+    try { show.getAnimations().forEach(a => a.cancel()); } catch (_) {}
+    if (hide) { try { hide.getAnimations().forEach(a => a.cancel()); } catch (_) {} }
+    const reveal = () => {
+      if (segSwap.n !== my) return;
+      show.style.display = 'block';
+      if (red) return;
+      show.animate([
+        { opacity: 0, transform: 'translateY(10px)' },
+        { opacity: 1, transform: 'none' }
+      ], { duration: 280, easing: 'cubic-bezier(.34,1.7,.64,1)', fill: 'backwards' });
+    };
+    if (red || !hide || hide.style.display === 'none') {
+      if (hide) hide.style.display = 'none';
+      reveal();
+      return;
+    }
+    const a = hide.animate([
+      { opacity: 1, transform: 'none' },
+      { opacity: 0, transform: 'translateY(-6px)' }
+    ], { duration: 140, easing: 'cubic-bezier(.5,.06,.7,.5)', fill: 'forwards' });
+    a.onfinish = () => {
+      if (segSwap.n !== my) return;
+      hide.style.display = 'none';
+      a.cancel();
+      reveal();
+    };
+  }
+
+  // 右侧「当前账号 / 在线账号」与「最近连接」的切换：旧卡先收高，新卡再展开
+  function swapOnly (mode) {
+    const list = Array.from(document.querySelectorAll('[data-only]'));
+    const red = window.__oslAnim === false ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    swapOnly.n = (swapOnly.n || 0) + 1;
+    const my = swapOnly.n;
+    if (red) { list.forEach(el => el.classList.toggle('hide', el.dataset.only !== mode)); return }
+    // 连点：先把上一轮的高度动画收掉，避免量到半截高度
+    list.forEach(el => { try { el.getAnimations().forEach(a => a.cancel()); } catch (_) {} el.style.overflow = '' });
+    const show = list.filter(el => el.dataset.only === mode);
+    const hide = list.filter(el => el.dataset.only !== mode && !el.classList.contains('hide'));
+    const reveal = () => {
+      if (swapOnly.n !== my) return;
+      show.forEach(el => {
+        el.classList.remove('hide');
+        const h = el.offsetHeight;
+        el.style.overflow = 'hidden';
+        const a = el.animate([
+          { height: '0px', opacity: 0, transform: 'translateY(6px)' },
+          { height: h + 'px', opacity: 1, transform: 'none' }
+        ], { duration: 260, easing: 'cubic-bezier(.34,1.7,.64,1)', fill: 'backwards' });
+        a.onfinish = () => { el.style.overflow = ''; a.cancel() };
+      });
+    };
+    if (!hide.length) { reveal(); return }
+    let left = hide.length;
+    hide.forEach(el => {
+      const h = el.offsetHeight;
+      el.style.overflow = 'hidden';
+      const a = el.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }],
+        { duration: 150, easing: 'cubic-bezier(.5,.06,.7,.5)', fill: 'forwards' });
+      a.onfinish = () => {
+        if (swapOnly.n !== my) { el.style.overflow = ''; a.cancel(); return }
+        el.classList.add('hide'); el.style.overflow = ''; a.cancel();
+        if (--left === 0) reveal();
+      };
+    });
+  }
+
+  const seg = document.getElementById('seg');
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button[data-m]');
+    if (!b) return;
+    seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.segbody').forEach(s => s.classList.toggle('on', s.dataset.m === b.dataset.m));
+    const join = b.dataset.m === 'join';
+    segSwap(join ? document.getElementById('pJoin') : document.getElementById('pLocal'),
+            join ? document.getElementById('pLocal') : document.getElementById('pJoin'));
+    document.getElementById('btnMain').textContent = join ? '连接' : '启动游戏';
+    var bstop = document.getElementById('btnStop');
+    if (bstop) bstop.textContent = join ? '断开连接' : '停止游戏';
+    swapOnly(join ? 'join' : 'local');
+  });
+
+  // 账号数据一律以后端 accounts 为准（adapter.js 负责渲染），这里不再写死示例
+  const ACCT = {};
+
+    // 子视图切换：按页作用域，各页互不干扰
+  document.querySelectorAll('.side .nav2').forEach(b => b.addEventListener('click', () => {
+    const side = b.closest('.side');
+    const key  = side.dataset.side;
+    side.querySelectorAll('.nav2').forEach(x => x.classList.toggle('on', x === b));
+    if (window.UI && window.UI.subvTo) {
+      window.UI.subvTo(key, b.dataset.subv);
+    } else {
+      document.querySelectorAll('.page[data-page="' + key + '"] .subv')
+        .forEach(v => v.classList.toggle('on', v.dataset.subv === b.dataset.subv));
+    }
+    if (key === 'account'){
+      const foot = document.getElementById('sideFoot');
+      if (foot) foot.textContent = '—';
+    }
+  }));
+
+  // —— 目标账号：自绘下拉，四页联动
+  const PICK_ITEMS = Object.keys(ACCT).map(k => ({v:k, n:ACCT[k].user, u:k}))
+    .concat([{v:'online', n:'发给当前所有在线账号', u:''},
+             {v:'all',    n:'发给全部账号',       u:''}]);
+  function pickName(v){
+    const f = PICK_ITEMS.find(x => x.v === v);
+    return f ? f.n : '当前账号';
+  }
+  const picks = [...document.querySelectorAll('[data-pick]')];
+  function paintPick(el){
+    const v = el.dataset.v;
+    el.innerHTML =
+      '<button class="pickbtn" type="button"><span>' + pickName(v) + '</span>' +
+        (ACCT[v] ? '<i>' + v + '</i>' : '') + '<b>▾</b></button>' +
+      '<div class="pickpop">' + PICK_ITEMS.map(o =>
+        '<div class="pickopt' + (o.v === v ? ' on' : '') + '" data-v="' + o.v + '">' +
+          '<span>' + o.n + '</span>' + (o.u ? '<i>' + o.u + '</i>' : '') + '</div>').join('') + '</div>';
+  }
+  function syncPick(v){ picks.forEach(el => { el.dataset.v = v; paintPick(el); }); }
+  picks.forEach(el => {
+    el.dataset.v = el.dataset.v || '1000001';
+    paintPick(el);
+    el.addEventListener('click', e => {
+      if (e.target.closest('.pickbtn')){
+        const open = el.classList.contains('on');
+        picks.forEach(o => o.classList.remove('on'));
+        if (!open) el.classList.add('on');
+        e.stopPropagation();
+        return;
+      }
+      const o = e.target.closest('.pickopt');
+      if (o){ syncPick(o.dataset.v); el.classList.remove('on'); }
+    });
+  });
+  document.addEventListener('click', () => picks.forEach(el => el.classList.remove('on')));
+  function tgtLabel(){
+    const on = document.querySelector('.subv.on [data-pick]') || picks[0];
+    return pickName(on ? on.dataset.v : 'online');
+  }
+
+  // —— 指令输出
+  const cmdLog = document.getElementById('cmdLog');
+  function logLine(cmd, extra){
+    if (!cmdLog) return;
+    const t = new Date().toTimeString().slice(0,8);
+    const a = document.createElement('div');
+    a.className = 'l';
+    a.innerHTML = '<span class="t">' + t + '</span> <span class="d">&gt;</span> ' + cmd + '　<span class="t">→ ' + tgtLabel() + '</span>';
+    const b = document.createElement('div');
+    b.className = 'l';
+    b.innerHTML = '<span class="t">' + t + '</span> <span class="ok">已执行</span>　' + extra;
+    cmdLog.appendChild(a); cmdLog.appendChild(b);
+    cmdLog.scrollTop = cmdLog.scrollHeight;
+  }
+
+  // —— 快捷按钮：先存内存，刷新回默认五行
+  let QUICK = [
+    {name:'发全部资源', desc:'21 封 / 10,123 件', cmd:'give all'},
+    {name:'10000 星石', desc:'抽卡货币 · 102',   cmd:'give 102 10000'},
+    {name:'10000 菱石', desc:'时装货币 · 103',   cmd:'give 103 10000'},
+    {name:'新手礼包',   desc:'点数 / 积分 / 交子 / 体力 / 经验', cmd:'give starter'},
+    {name:'采集工具一套', desc:'鱼竿 / 捕虫网 / 斧 / 锤', cmd:'give tools'},
+    {name:'解锁全部动作表情', desc:'动作 2010 · 表情 1940', cmd:'give actions'},
+    {name:'放烟花', desc:'烟火大会 01 · 120 秒', cmd:'firework 10000 120'},
+    {name:'改一天内的时刻', desc:'例：time 3600 = 往后 1 小时', cmd:'time 3600'}
+  ];
+  const quickList = document.getElementById('quickList');
+  function renderQuick(){
+    if (!quickList) return;
+    quickList.innerHTML = QUICK.map((q, i) =>
+      '<div class="qrow">' +
+        '<div class="qt"><b>' + q.name + '</b><span>' + (q.desc || '') + '</span></div>' +
+        '<div class="qact">' +
+          '<button class="btn" data-edit="' + i + '">编辑</button>' +
+          '<button class="btn" data-del="' + i + '">删除</button>' +
+        '</div>' +
+        '<button class="btn primary" data-cmd="' + q.cmd + '">发放</button>' +
+      '</div>'
+    ).join('');
+    quickList.querySelectorAll('[data-cmd]').forEach(bindCmd);
+  }
+
+  // —— 抽屉
+  const drawer = document.getElementById('qdrawer');
+  const dTitle = document.getElementById('qdrawerTitle');
+  const fName  = document.getElementById('qName');
+  const fDesc  = document.getElementById('qDesc');
+  const fCmd   = document.getElementById('qCmd');
+  let editIdx = -1;
+  function openDrawer(i){
+    editIdx = (i === undefined) ? -1 : i;
+    dTitle.textContent = editIdx >= 0 ? '编辑快捷' : '新建快捷';
+    fName.value = editIdx >= 0 ? QUICK[editIdx].name : '';
+    fDesc.value = editIdx >= 0 ? QUICK[editIdx].desc : '';
+    fCmd.value  = editIdx >= 0 ? QUICK[editIdx].cmd  : '';
+    drawer.classList.add('on');
+    fName.focus();
+  }
+  function closeDrawer(){ drawer.classList.remove('on'); }
+  const quickNew = document.getElementById('quickNew');
+  if (quickNew) quickNew.addEventListener('click', () => openDrawer());
+  document.getElementById('qClose').addEventListener('click', closeDrawer);
+  document.getElementById('qCancel').addEventListener('click', closeDrawer);
+  document.getElementById('qSave').addEventListener('click', () => {
+    const item = {name:(fName.value||'').trim(), desc:(fDesc.value||'').trim(), cmd:(fCmd.value||'').trim()};
+    if (!item.name || !item.cmd){ fName.focus(); return; }
+    if (editIdx >= 0) QUICK[editIdx] = item; else QUICK.push(item);
+    renderQuick(); closeDrawer();
+  });
+  if (quickList) quickList.addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]');
+    const dl = e.target.closest('[data-del]');
+    if (ed) openDrawer(+ed.dataset.edit);
+    if (dl) { QUICK.splice(+dl.dataset.del, 1); renderQuick(); }
+  });
+  renderQuick();
+
+  // —— 所有带 data-cmd 的按钮（快捷发放、指令页胶囊、邮件发送）
+  const SAY = {
+    'give all':     '已发 21 封邮件，共 10,123 件',
+    'give starter': '已发新手礼包（5 件）',
+    'give tools':   '已发采集工具 4 件，进游戏记得装备',
+    'mail':         '邮件已发出',
+    'save':         '已立刻落盘'
+  };
+  function bindCmd(btn){
+    if (!btn || btn.dataset.realBound) return
+    btn.dataset.realBound = '1'
+    btn.addEventListener('click', () => { return }) // 真实逻辑在 adapter.js
+    return
+  }
+  function _bindCmdOld(btn){
+    btn.addEventListener('click', () => {
+    let c = btn.dataset.cmd;
+    if (c === 'clock'){
+      const box = document.getElementById('clockIn');
+      const v = ((box && box.value) || '').trim() || '0';
+      c = 'clock ' + v;
+      logLine(c, v === '0' ? '已恢复真实时间' : '家园主题 → ' + v);
+    } else {
+      logLine(c, SAY[c] || '已执行');
+    }
+    const old = btn.textContent;
+    btn.textContent = '已发送 ✓';
+    setTimeout(() => { btn.textContent = old; }, 1200);
+    });
+  }
+  document.querySelectorAll('[data-cmd]').forEach(bindCmd);
+
+  // —— 指令输入框
+  const cmdGo = document.getElementById('cmdGo'), cmdIn = document.getElementById('cmdIn');
+  function runCmd(){ return } // 真实逻辑在 adapter.js
+  if (cmdGo) cmdGo.addEventListener('click', runCmd);
+  if (cmdIn) cmdIn.addEventListener('keydown', e => { if (e.key === 'Enter') runCmd(); });
+
+  // —— 邮件：附件行
+  const attBox = document.getElementById('att');
+  function bindDel(box){
+    box.querySelectorAll('.del').forEach(d => {
+      if (d.dataset.bound) return;
+      d.dataset.bound = '1';
+      d.addEventListener('click', () => {
+        if (box.children.length > 1) d.closest('.att').remove();
+      });
+    });
+  }
+  function addAttRow(name, qty){
+    const row = document.createElement('div');
+    row.className = 'att';
+    row.innerHTML = '<input class="field" placeholder="道具 id 或名字" value="' + (name || '') + '">' +
+                    '<input class="field" placeholder="数量" value="' + (qty || '') + '">' +
+                    '<button class="del">×</button>';
+    attBox.appendChild(row);
+    bindDel(attBox);
+    return row;
+  }
+  if (attBox) bindDel(attBox);
+  const addAtt = document.getElementById('addAtt');
+  if (addAtt) addAtt.addEventListener('click', () => { addAttRow('', '').querySelector('.field').focus(); });
+
+  const fillStarter = document.getElementById('fillStarter');
+  if (fillStarter) fillStarter.addEventListener('click', () => {
+    const list = [['119　ROTA 点数','10000'],['122　ROTA 积分','5000'],['6039　交子','100000'],['10　体力','2000'],['1　经验','5000']];
+    attBox.innerHTML = '';
+    list.forEach(x => addAttRow(x[0], x[1]));
+    const t = document.getElementById('mailTitle');
+    if (t && !t.value) t.value = '新手礼包';
+  });
+
+  // —— 道具列表
+
+  const tbl = document.getElementById('itemTbl');
+  if (tbl){
+    const pickSum = () => {
+      const n = tbl.querySelectorAll('tbody input[type=checkbox]:checked').length;
+      const out = document.getElementById('pickSum');
+      if (out) out.textContent = n ? '已选 ' + n + ' 件' : '还没选';
+    };
+    tbl.addEventListener('change', pickSum);
+    const all = document.getElementById('chkAll');
+    if (all) all.addEventListener('change', () => {
+      tbl.querySelectorAll('tbody input[type=checkbox]').forEach(c => { c.checked = all.checked; });
+      pickSum();
+    });
+    pickSum();
+
+    const toMail = document.getElementById('toMail');
+    if (toMail) toMail.addEventListener('click', () => {
+      const picked = [...tbl.querySelectorAll('tbody tr')]
+        .filter(tr => tr.querySelector('input[type=checkbox]').checked)
+        .map(tr => {
+          const q = tr.querySelector('.qty');
+          const n = (q && q.value || '1').trim() || '1';
+          return [tr.querySelector('.nm').textContent + '　' + tr.querySelector('.id').textContent, n];
+        });
+      if (!picked.length){ logLine('mail', '没选道具'); return; }
+      attBox.innerHTML = '';
+      picked.forEach(x => addAttRow(x[0], x[1]));
+      const mailNav = document.querySelector('.side[data-side="console"] .nav2[data-subv="mail"]');
+      if (mailNav) mailNav.click();
+      logLine('mail', '已放入 ' + picked.length + ' 件，可继续改数量');
+    });
+
+    const givePick = document.getElementById('givePick');
+    if (givePick) givePick.addEventListener('click', () => {
+      const rows = [...tbl.querySelectorAll('tbody tr')]
+        .filter(tr => tr.querySelector('input[type=checkbox]').checked);
+      if (!rows.length){ logLine('give pick', '没选道具'); return; }
+      let kinds = 0, total = 0;
+      rows.forEach(tr => {
+        const q = tr.querySelector('.qty');
+        kinds += 1;
+        total += parseInt((q && q.value) || '1', 10) || 1;
+      });
+      logLine('give pick', '已直发 ' + kinds + ' 种 / 共 ' + total.toLocaleString('en-US') + ' 件（进背包，需重登才看到）');
+    });
+  }
+
+  document.querySelectorAll('.acc').forEach(a => a.addEventListener('click', () => {
+    a.parentElement.querySelectorAll('.acc').forEach(x => x.classList.remove('on'));
+    a.classList.add('on');
+  }));
+</script>
+
+<script>
+  function oslWin(a){
+    try{
+      if(!window.pywebview || !window.pywebview.api) return;
+      if(a==='min') window.pywebview.api.min();
+      else if(a==='max') window.pywebview.api.max();
+      else window.pywebview.api.close();
+    }catch(e){}
+  }
+  document.addEventListener('keydown', function(e){
+    if((e.ctrlKey||e.metaKey) && (e.key==='r'||e.key==='R')){ e.preventDefault(); location.reload(); }
+  });
+</script>
+<script>
+  setInterval(function(){ try{ window.pywebview && window.pywebview.api && window.pywebview.api.ping(); }catch(e){} }, 1000);
+</script>
+<script>
+  if (window.pywebview) document.body.classList.add('inapp');
+  window.addEventListener('pywebviewready', function(){ document.body.classList.add('inapp'); });
+</script>
+<script>
+  (function(){
+    var bar = document.querySelector('.titlebar');
+    if(!bar) return;
+    var dragging = false, lastX = 0, lastY = 0;
+    window.addEventListener('mousemove', function(e){
+      if(!dragging) return;
+      var dx = e.screenX - lastX, dy = e.screenY - lastY;
+      if(!dx && !dy) return;
+      lastX = e.screenX; lastY = e.screenY;
+      try{ window.pywebview && window.pywebview.api && window.pywebview.api.move_by(dx, dy); }catch(err){}
+    });
+    window.addEventListener('mouseup', function(){ dragging = false; });
+    bar.addEventListener('mousedown', function(e){
+      if(e.button !== 0) return;
+      if(e.target.closest('button')) return;   // 页签、窗口键不参与拖动
+      dragging = true; lastX = e.screenX; lastY = e.screenY; e.preventDefault();
+    });
+  })();
+</script>
+<script>
+  // 「回到今天」交给 adapter.js 调后端 clock 0，这里不再自己算假日期。
+</script>
+
+<script>
+  /* ---- 启动中视图：自写动画 + 连续进度（静态稿演示，接后端后换成真步骤回调） ---- */
+  (function(){
+    var side=document.querySelector('.side[data-side="start"]');
+    var view=document.getElementById('launchView');
+    var pct2=document.getElementById('lvPct2');
+    var bar=document.getElementById('lvBar'), title=document.getElementById('lvTitle');
+    var ver=document.getElementById('lvVer'), stepEl=document.getElementById('lvStep');
+    var elapsed=document.getElementById('lvElapsed'), cancel=document.getElementById('lvCancel');
+    var stGm=document.getElementById('stGm'), stGmHint=document.getElementById('stGmHint'), stGmDot=document.getElementById('stGmDot');
+    var btnMain=document.getElementById('btnMain'), btnStop=document.getElementById('btnStop');
+    if(!view||!btnMain) return;
+    window.addEventListener('error', function(ev){
+      try{ window.__oslToast && window.__oslToast('界面脚本出错：'+(ev.message||ev.type)); }catch(e){}
+    });
+
+    var raf=null, cur=0, target=0, t0=0, done=false, cancelled=false;
+
+    /* ---- 启动动画：双环反向（58/143 与 40/92，1.5s / 1.1s）→ 补缺口 → 摊成对勾 ---- */
+    var NS='http://www.w3.org/2000/svg', AC=56, AR=32, AN=96, ACIR=+(2*Math.PI*AR).toFixed(2), AIN=+(2*Math.PI*21).toFixed(2);
+    function aRingPts(rad){
+      var a=[],i,t;
+      for(i=0;i<AN;i++){ t=rad+i/AN*Math.PI*2; a.push([AC+AR*Math.cos(t), AC+AR*Math.sin(t)]); }
+      return a;
+    }
+    function aD(pts){ var d='M'+pts[0][0].toFixed(2)+' '+pts[0][1].toFixed(2);
+      for(var i=1;i<pts.length;i++) d+=' L'+pts[i][0].toFixed(2)+' '+pts[i][1].toFixed(2); return d+'Z'; }
+    function aLerp(a,b,k){ var o=[],i; for(i=0;i<a.length;i++) o.push([a[i][0]+(b[i][0]-a[i][0])*k, a[i][1]+(b[i][1]-a[i][1])*k]); return o; }
+    function aHex(c1,c2,k){
+      function pc(h){ return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]; }
+      var a=pc(c1), b=pc(c2), o='#';
+      for(var i=0;i<3;i++){ var v=Math.round(a[i]+(b[i]-a[i])*k); o+=('0'+v.toString(16)).slice(-2); }
+      return o;
+    }
+    function aEase(k){ return k<0.5 ? 4*k*k*k : 1-Math.pow(-2*k+2,3)/2; }
+    var LVCheck3=[[37.5,57.5],[49,70.5],[74.5,38.5]];
+    /* 把三点折线（勾 → 原路折回）等距重采样成 96 点，才能和 96 点的圆环逐点插值 */
+    function aCheckPts(n){
+      var pts=LVCheck3.concat([LVCheck3[1], LVCheck3[0]]);   // 闭合：去程 + 回程
+      var seg=[], total=0, i, dx, dy, L;
+      for(i=0;i<pts.length-1;i++){
+        dx=pts[i+1][0]-pts[i][0]; dy=pts[i+1][1]-pts[i][1];
+        L=Math.sqrt(dx*dx+dy*dy); seg.push(L); total+=L;
+      }
+      var out=[], acc=0, si=0, dist, t;
+      for(i=0;i<n;i++){
+        dist=total*i/n;
+        while(si<seg.length-1 && acc+seg[si]<dist){ acc+=seg[si]; si++; }
+        t=seg[si] ? (dist-acc)/seg[si] : 0;
+        out.push([pts[si][0]+(pts[si+1][0]-pts[si][0])*t,
+                  pts[si][1]+(pts[si+1][1]-pts[si][1])*t]);
+      }
+      return out;
+    }
+    var LVCheck=aCheckPts(AN);
+    var LvAnim={
+      host:null, out:null, inn:null, path:null, mode:'idle', t0:0, ang0:-90, raf:null,
+      init:function(host){
+        if(this.host) return this;
+        this.host=host; host.innerHTML='';
+        var s=document.createElementNS(NS,'svg');
+        s.setAttribute('viewBox','0 0 112 112'); host.appendChild(s); this.svg=s;
+        this.out=document.createElementNS(NS,'circle');
+        this.out.setAttribute('cx',AC); this.out.setAttribute('cy',AC); this.out.setAttribute('r',AR);
+        this.out.setAttribute('fill','none'); this.out.setAttribute('stroke','#3fa8b8');
+        this.out.setAttribute('stroke-width','4'); this.out.setAttribute('stroke-linecap','round');
+        this.out.setAttribute('stroke-dasharray','58 143'); s.appendChild(this.out);
+        this.inn=document.createElementNS(NS,'circle');
+        this.inn.setAttribute('cx',AC); this.inn.setAttribute('cy',AC); this.inn.setAttribute('r',21);
+        this.inn.setAttribute('fill','none'); this.inn.setAttribute('stroke','#9ed9e4');
+        this.inn.setAttribute('stroke-width','4'); this.inn.setAttribute('stroke-linecap','round');
+        this.inn.setAttribute('stroke-dasharray','40 92'); s.appendChild(this.inn);
+        this.path=document.createElementNS(NS,'path');
+        this.path.setAttribute('fill','none'); this.path.setAttribute('stroke-linecap','round');
+        this.path.setAttribute('stroke-linejoin','round'); this.path.setAttribute('stroke','#3fa8b8');
+        this.path.setAttribute('stroke-width','4'); this.path.setAttribute('d',aD(aRingPts(0)));
+        this.path.style.display='none'; s.appendChild(this.path);
+        return this;
+      },
+      rings:function(on){
+        this.out.style.display=on?'':'none'; this.inn.style.display=on?'':'none';
+        this.path.style.display=on?'none':'';
+      },
+      spin:function(){
+        if(!this.host) return;
+        this.mode='spin'; this.rings(true);
+        this.out.setAttribute('stroke-dasharray','58 143'); this.out.setAttribute('stroke','#3fa8b8');
+        this.out.setAttribute('stroke-width','4');
+        this.inn.setAttribute('stroke-dasharray','40 92'); this.inn.style.opacity='1';
+        if(this.raf) cancelAnimationFrame(this.raf);
+        var self=this, t0=performance.now(), A=this.ang0;
+        this.spinT0=t0;
+        (function loop(now){
+          if(self.mode!=='spin') return;
+          var t=(now-t0)/1000;
+          self.ang=A+t*240;            /* 实时角度，交给 succeed() 冻结 */
+          self.out.setAttribute('transform','rotate('+self.ang.toFixed(2)+' 56 56)');
+          self.inn.setAttribute('transform','rotate('+(A-t*327).toFixed(2)+' 56 56)');
+          self.raf=requestAnimationFrame(loop);
+        })(performance.now());
+      },
+      succeed:function(){
+        if(!this.host) return;
+        var self=this;
+        if(this.mode==='morph'||this.mode==='check') return;
+        var el=performance.now()-(this.spinT0||0), MIN=520;   /* 转得再快也至少给半秒 */
+        if(el<MIN){ setTimeout(function(){ self.succeed(); }, MIN-el); return; }
+        this.mode='morph';
+        if(this.raf) cancelAnimationFrame(this.raf);
+        var t0=performance.now(), frozen=(this.ang||this.ang0);
+        (function loop(now){
+          var t=(now-t0)/1000;
+          if(t<0.25){
+            var k=aEase(t/0.25);
+            self.rings(true);
+            self.out.setAttribute('stroke-dasharray',(58+(ACIR-58)*k).toFixed(1)+' 143');
+            self.out.setAttribute('stroke-width',String(4+1.4*k));
+            self.inn.setAttribute('stroke-dasharray',(40+(AIN-40)*k).toFixed(1)+' 92');
+            self.inn.style.opacity=String(1-t/0.25);
+            self.out.setAttribute('transform','rotate('+frozen.toFixed(2)+' 56 56)');
+          }else if(t<1.10){
+            var k2=aEase((t-0.25)/0.85);
+            self.rings(false);
+            self.path.setAttribute('d',aD(aLerp(aRingPts(frozen*Math.PI/180), LVCheck, k2)));
+            self.path.setAttribute('stroke',aHex('#3fa8b8','#33a06b',k2));
+            self.path.setAttribute('stroke-width',String(5.4+3.8*k2));
+          }else{
+            self.rings(false);
+            self.path.setAttribute('d',aD(LVCheck));
+            self.path.setAttribute('stroke','#33a06b');
+            self.path.setAttribute('stroke-width','9.2');
+            self.ang0=frozen%360;
+            self.mode='check'; return;
+          }
+          self.raf=requestAnimationFrame(loop);
+        })(performance.now());
+      },
+      stop:function(){ this.mode='idle'; if(this.raf){ cancelAnimationFrame(this.raf); this.raf=null; } }
+    };
+
+    window.__lvAnim=LvAnim.init(document.getElementById('lvAnim'));
+
+/* 开场遮罩：窗口内容就绪后 320ms 淡出，之后不再出现 */
+(function(){
+  var b=document.getElementById('boot'); if(!b) return;
+  function go(){
+    setTimeout(function(){
+      b.classList.add('go');
+      setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); }, 340);
+    }, 320);
+  }
+  if(document.readyState==='complete') go(); else window.addEventListener('load', go);
+})();
+
+
+    function paint(p){
+      p=Math.max(0,Math.min(100,p));
+      bar.style.width=p.toFixed(1)+'%';
+      pct2.textContent=p.toFixed(1)+' %';
+    }
+    function setStep(txt){
+      if(stepEl.textContent===txt) return;
+      stepEl.textContent=txt;
+      stepEl.style.animation='none'; void stepEl.offsetWidth; stepEl.style.animation='';
+    }
+    function reset(){
+      cur=0; target=0; done=false; cancelled=false;
+      if(window.__lvAnim) window.__lvAnim.spin();
+      view.classList.remove('lvfail');
+      title.textContent='正在启动游戏'; title.classList.remove('ok');
+      stepEl.textContent='准备中'; elapsed.textContent='0.0 s';
+      paint(0); side.classList.add('busy');
+    }
+    function finish(cancelFlag){
+      if(raf){ cancelAnimationFrame(raf); raf=null; }
+      if(cancelFlag && window.__lvAnim) window.__lvAnim.stop();
+      side.classList.remove('busy');
+      if(cancelFlag){
+        toast('已取消启动', {type:'info'});
+        stGm.textContent='未启动'; stGm.style.color='var(--ink-3)'; stGmHint.textContent='—';
+        stGmDot.className='';
+      }else{
+        toast('启动完成，游戏已打开', {type:'ok'});
+        stGm.textContent='运行中'; stGm.style.color='#2fa36b'; stGmHint.textContent='11033 通';
+        stGmDot.className='ok';
+      }
+    }
+    /* 步骤目标值刻意不等距，靠缓动追赶，看起来是连续走而不是一格一格跳 */
+    function stepsFor(join){
+      return join
+        ? [{p:6,t:'检查客户端'},{p:21,t:'读取主机地址'},{p:39,t:'连接服务端'},
+           {p:58,t:'握手与登录'},{p:74,t:'启动加速代理'},{p:88,t:'进入大厅'},{p:100,t:'完成'}]
+        : [{p:5,t:'检查客户端'},{p:17,t:'备份登录组件'},{p:33,t:'启动本地服务端'},
+           {p:52,t:'启动加速代理'},{p:69,t:'写入系统代理'},{p:83,t:'拉起游戏进程'},
+           {p:94,t:'等待游戏窗口'},{p:100,t:'完成'}];
+    }
+    function run(){
+      try{ runInner(); }catch(err){ console.error('RUN_ERR', (err&&err.stack)||err); finish(true); (window.UI ? UI.fail(err, {fallback:'启动失败，重试一次；不行就导出诊断包。'}) : toast('启动失败：'+(err&&err.message))); }
+    }
+    function withTimeout(p, ms, fb){ return Promise.race([p, new Promise(function(r){ setTimeout(function(){ r(fb); }, ms); })]); }
+    function pickAccount(){
+      // 本次运行里手动「切换账号」选过的号优先：万一配置没写进去，也不会又退回上一个号
+      if (window.__oslChosen !== undefined) return Promise.resolve({uid: window.__oslChosen, name: ''});
+      // 账号以「切换账号」存进配置的选择为准（和 Tk 一致：boot_uid / boot_auto）
+      return window.osl.call('cfg_get').then(function(r){
+        var cfg=(r&&r.data&&r.data.cfg)||{};
+        if(cfg.boot_auto) return {uid:0, name:''};          // 0 = 留空，启动时自动建全新号
+        if(cfg.boot_uid && Number(cfg.boot_uid)>0) return {uid:Number(cfg.boot_uid), name:''};
+        return window.osl.call('accounts').then(function(r2){
+          var l=(r2&&r2.data&&r2.data.list)||[]; var a=l[0]||{};
+          return {uid: a.uid || 0, name: a.name || '当前账号'};
+        });
+      }).catch(function(){
+        return window.osl.call('accounts').then(function(r3){
+          var l=(r3&&r3.data&&r3.data.list)||[]; var a=l[0]||{};
+          return {uid: a.uid || 0, name: a.name || '当前账号'};
+        }).catch(function(){ return {uid:0, name:'当前账号'}; });
+      });
+    }
+    function easeTo100(from, ms, done){
+      var t0=performance.now(), f=Number(from)||0;
+      function step(){
+        var k=Math.min(1,(performance.now()-t0)/ms);
+        var e=1-Math.pow(1-k,3);
+        paint(f+(100-f)*e);
+        if(k<1) requestAnimationFrame(step); else { paint(100); done&&done(); }
+      }
+      requestAnimationFrame(step);
+    }
+    function runInner(){
+      var join=document.querySelector('.seg button[data-m="join"]');
+      var isJoin=!!(join&&join.classList.contains('on'));
+      if(isJoin){ if(window.__oslJoinStart) return window.__oslJoinStart(); toast('联机模式还没接，先用本机', {type:'warn'}); return; }
+      reset();
+      ver.textContent='单机模式';
+      var off=window.osl.onEvent(function(ev){
+        if(!ev || ev.event!=='step') return;
+        var n=String(ev.name||''); seen=true; setStep(n);
+        if(/备份|替换|还原登录组件/.test(n)) target=10;
+        else if(/代理|证书/.test(n)) target=22;
+        else if(/服务端|建号|自动新建/.test(n)) target=78;
+        else if(/游戏|拉起/.test(n)) target=94;
+      });
+      var t0=performance.now(), timer=setInterval(function(){
+        elapsed.textContent=((performance.now()-t0)/1000).toFixed(1)+' s';
+      },120);
+      var t0b=performance.now(), target=6, cur=0, seen=false;
+      var tick2=setInterval(function(){
+        var dt=(performance.now()-t0b)/1000;
+        elapsed.textContent=dt.toFixed(1)+' s';
+        var goal = seen ? target : Math.min(94, 94*(1-Math.exp(-dt/6.5)));
+        cur = cur + (goal-cur)*0.10 + 0.30;        // 匀速逼近，避免长时间卡住不动
+        if(cur>95.5) cur=95.5;
+        paint(cur);
+      }, 120);
+      withTimeout(pickAccount(), 2500, {uid:0, name:'当前账号'}).then(function(acc){
+        return window.osl.call('start_all',{uid:acc.uid, uname:acc.name||''});
+      }).then(function(r){
+        clearInterval(timer); clearInterval(tick2); off&&off();
+        var d=(r&&r.data)||{};
+        console.log('START_RESULT ' + JSON.stringify(d).slice(0,500));
+        var bad=(d.steps||[]).filter(function(x){ return !x.ok; })[0];
+        if(!d.ok || bad){
+          title.textContent='启动失败'; view.classList.add('lvfail');
+          var why=(bad&&bad.detail&&(bad.detail.error||bad.detail.msg))||d.error||'失败';
+          setStep((bad?bad.name:'未知')+'：'+why);
+          console.error('START_FAIL', JSON.stringify(d).slice(0,600));
+          side.classList.remove('busy');
+          (window.UI ? UI.fail(why, {title:'启动失败', fallback:'回启动页点「启动游戏」再试，或导出诊断包。'}) : toast('启动失败'));
+          return;
+        }
+        setStep('完成'); title.textContent='启动完成'; title.classList.add('ok');
+        easeTo100(cur, 500, function(){ if(window.__lvAnim) window.__lvAnim.succeed(); });
+        stGm.textContent='运行中'; stGm.style.color='#2fa36b'; stGmHint.textContent='11033 通';
+        stGmDot.className='ok';
+        setTimeout(function(){ side.classList.remove('busy'); }, 2000);
+      }).catch(function(e){
+        clearInterval(timer); clearInterval(tick2); off&&off(); side.classList.remove('busy');
+        console.error('START_CATCH', (e&&e.stack)||e);
+        title.textContent='启动失败'; setStep(String((e&&e.message)||e)); view.classList.add('lvfail');
+        if(window.UI) UI.fail(e, {title:'启动失败', fallback:'重试一次；还不行就导出诊断包。'});
+      });
+    }
+    // 提示统一走 render/ui.js 的一套组件；这里只留个薄壳，调用点不用改
+    function toast(msg, opt){
+      if (window.UI) { try { window.UI.toast(msg, opt); return; } catch (_) {} }
+      console.log(String(msg == null ? '' : msg));
+    }
+    window.__oslToast=toast;
+
+    btnMain.addEventListener('click', function(e){ e.stopImmediatePropagation(); run(); }, true);
+    cancel.addEventListener('click', function(){ cancelled=true; finish(true); });
+    if(btnStop) btnStop.addEventListener('click', function(){
+      if(window.__oslStopping) return;
+      window.__oslStopping=true;
+      reset(); view.classList.remove('lvfail');
+      title.textContent='正在停止游戏'; title.classList.remove('ok');
+      var bj=document.querySelector('#seg [data-m="join"]');
+      ver.textContent = (bj&&bj.classList.contains('on')) ? '联机模式' : '单机模式';
+      setStep('准备停止'); paint(4);
+      var t0=performance.now(), timer=setInterval(function(){
+        elapsed.textContent=((performance.now()-t0)/1000).toFixed(1)+' s';
+      },120);
+      var scur=4, starget=8, sseen=false;
+      var stick=setInterval(function(){
+        var goal = sseen ? starget : Math.min(93, 93*(1-Math.exp(-(performance.now()-t0)/1500)));
+        scur = scur + (goal-scur)*0.10 + 0.30;
+        if(scur>95.5) scur=95.5;
+        paint(scur);
+      }, 120);
+      var off=window.osl.onEvent(function(ev){
+        if(ev && ev.event==='step'){
+          var n=String(ev.name||''); sseen=true; setStep(n);
+          if(/存档|保存/.test(n)) starget=12;
+          else if(/游戏/.test(n)) starget=42;
+          else if(/代理/.test(n)) starget=66;
+          else if(/服务端/.test(n)) starget=90;
+          else if(/还原|组件/.test(n)) starget=95;
+        }
+      });
+      window.osl.call('stop_all',{}).then(function(){
+        clearInterval(timer); clearInterval(stick); off&&off(); window.__oslStopping=false;
+        setStep('已停止'); title.textContent='已停止'; title.classList.add('ok');
+        easeTo100(scur, 500, function(){ if(window.__lvAnim) window.__lvAnim.succeed(); });
+        stGm.textContent='未启动'; stGm.style.color='var(--ink-3)'; stGmHint.textContent='11033 不通';
+        stGmDot.className='';
+        window.__joinDoneHost='';   // 断开后联机卡片别再显示「本机代理 已指向」
+        setTimeout(function(){ side.classList.remove('busy'); }, 2000);
+      }).catch(function(e){
+        clearInterval(timer); off&&off(); window.__oslStopping=false;
+        side.classList.remove('busy');
+        if(window.UI) UI.fail(e, {title:'停止失败', fallback:'再点一次「停止游戏」；还停不掉就重启启动器。'});
+        else toast('停止失败：'+((e&&e.message)||e));
+      });
+    });
+
+    /* ---- 状态卡的「更新于」由 adapter.js 按真实推送时间写，这里不再自己编 ---- */
+
+    /* ---- 设置 > 常规 > 客户端：还原登录组件 ---- */
+    var btnR=document.getElementById('btnRestore'), stR=document.getElementById('restoreState');
+    var hintR=document.getElementById('restoreHint');
+    function syncRestore(){
+      var running = stGm.textContent==='运行中';
+      btnR.disabled=running;
+      btnR.style.opacity=running?'.45':'1';
+      btnR.style.cursor=running?'default':'pointer';
+      hintR.textContent = running
+        ? '游戏正在运行，先停止游戏才能还原。'
+        : '只在没开游戏时能还原；还原后单机模式需要重新启动游戏。';
+    }
+    setInterval(syncRestore,800); syncRestore();
+    /* 还原按钮的点击由 adapter.js 接真实 stub_restore，这里不再造假状态 */
+  })();
+</script>
+
+
+<script>
+/* ---- Electron 适配层：把网页版依赖的 pywebview 接口接到 window.osl ---- */
+(function(){
+  if(!window.osl) return;
+  /* Electron：透明窗口，无外框，圆角交给窗口自身 */
+  var st = document.createElement('style');
+  st.textContent = 'html,body{background:transparent}body{padding:0;display:block}.app{width:100%;height:100%;border-radius:10px;box-shadow:none}.app::after{content:"";position:absolute;inset:0;border-radius:10px;border:1px solid rgba(16,34,44,.38);pointer-events:none;z-index:50}';
+  document.head.appendChild(st);
+  window.oslWin = function(a){ try{ window.osl.win(a); }catch(e){} };
+  window.pywebview = { api: {
+    ping: function(){ return window.osl.call('ping'); },
+    move_by: function(dx, dy){ try{ window.osl.moveBy(dx, dy); }catch(e){} }
+  }};
+})();
+</script>
+
+<script src="ui.js"></script>
+<script src="adapter.js" defer></script>
+</body>
+</html>

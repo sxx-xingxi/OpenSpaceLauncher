@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第二章 · 家园主题 — OSL 开放空间</title>
+<style>
+:root{
+  --paper:#f3efe6;
+  --paper-deep:#ece6d9;
+  --ink:#1e1b17;
+  --ink-soft:#423c34;
+  --muted:#7d7466;
+  --rule:rgba(30,27,23,.15);
+  --rule-strong:rgba(30,27,23,.28);
+  --accent:#8b3b2c;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif;
+  --sans:"Noto Sans SC","Microsoft YaHei UI","Segoe UI",sans-serif;
+  --mono:"Cascadia Code",Consolas,"Courier New",monospace;
+  --lvl1:1.7em;
+  --lvl2:3.4em;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-weight:400;
+  font-size:17px;
+  line-height:1.9;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  font-feature-settings:"palt" 1;
+}
+::selection{background:rgba(139,59,44,.16)}
+a{color:inherit}
+:focus-visible{outline:1px solid var(--accent);outline-offset:5px}
+
+.masthead{border-bottom:1px solid var(--rule-strong)}
+.masthead-inner{
+  max-width:1700px;margin:0 auto;padding:30px 48px 22px;
+  display:flex;justify-content:space-between;align-items:flex-end;gap:24px;
+}
+.wordmark{display:flex;align-items:center;gap:16px}
+.mark{font-family:var(--serif);font-size:29px;font-weight:300;letter-spacing:.15em;line-height:1;transform:translateY(-2px)}
+.wordmark-text{display:flex;flex-direction:column;line-height:1.45}
+.wordmark-text b{font-family:var(--serif);font-size:16px;font-weight:400;letter-spacing:.22em}
+.wordmark-text small{font-size:16px;letter-spacing:.14em;color:var(--muted);margin-top:3px}
+.issue{text-align:right;font-size:16px;letter-spacing:.12em;color:var(--muted);line-height:1.9}
+.issue b{display:block;font-weight:400;color:var(--ink-soft);letter-spacing:.2em}
+
+.shell{
+  max-width:1700px;margin:0 auto;padding:0 48px 76px;
+  display:grid;grid-template-columns:clamp(170px,13vw,230px) minmax(0,1fr) clamp(190px,15vw,270px);
+  gap:clamp(32px,3.5vw,56px);justify-content:space-between;align-items:start;
+}
+
+.side{padding-top:62px}
+.side-label{font-size:16px;letter-spacing:.18em;color:var(--muted);margin-bottom:20px}
+.side nav{display:flex;flex-direction:column}
+.chapter{
+  display:grid;grid-template-columns:23px 1fr;gap:9px;padding:9px 0;font-weight:300;
+  color:var(--muted);font-size:16px;letter-spacing:.02em;line-height:1.7;
+  text-decoration:none;border:0;position:relative;transition:color .2s ease;
+}
+.chapter .no{font-family:var(--serif);font-size:16px;letter-spacing:.04em;padding-top:1px;color:inherit}
+.chapter:hover{color:var(--ink)}
+.chapter.on{color:var(--ink)}
+.chapter.on .no{color:var(--accent)}
+.chapter.on::before{content:"";position:absolute;left:-14px;top:10px;bottom:10px;width:1px;background:var(--accent)}
+.side-foot{
+  margin-top:42px;padding-top:14px;border-top:1px solid var(--rule);
+  display:flex;flex-direction:column;gap:4px;
+  font-size:16px;letter-spacing:.08em;line-height:1.8;color:var(--muted);
+}
+
+.book{min-width:0}
+.chapter-head{padding:62px 0 40px;border-bottom:1px solid var(--rule-strong)}
+.chapter-no{
+  font-family:var(--serif);font-weight:200;font-size:96px;line-height:.78;
+  letter-spacing:-.02em;color:var(--rule-strong);margin-bottom:24px;
+  font-variant-numeric:lining-nums;
+}
+.kicker{font-size:16px;letter-spacing:.18em;color:var(--accent);margin-bottom:14px}
+h1{
+  font-family:var(--serif);font-weight:300;font-size:46px;line-height:1.42;
+  letter-spacing:.025em;margin:0 0 22px;text-wrap:balance;
+}
+.lead{max-width:31em;color:var(--ink-soft);font-size:18px;line-height:1.9;margin:0;font-weight:300}
+
+article{padding:16px 0 0}
+h2{
+  font-family:var(--serif);font-size:27px;font-weight:400;line-height:1.5;
+  letter-spacing:.035em;margin:52px 0 18px;padding-top:18px;border-top:1px solid var(--rule);
+}
+h3{font-size:17px;font-weight:500;letter-spacing:.16em;color:var(--accent);margin:27px 0 10px}
+article > h2:first-child{border-top:0;padding-top:0;margin-top:36px}
+article > p,article > h3{margin-left:var(--lvl1)}
+article > ul,article > ol,article > .note{margin-left:var(--lvl2)}
+p{margin:0 0 18px;color:var(--ink-soft);font-size:17px;line-height:1.9;font-weight:400}
+strong,b{font-weight:500;color:var(--ink)}
+ul,ol{margin:0 0 18px;padding:0;list-style:none}
+ul li,ol li{position:relative;font-size:17px;line-height:1.9;color:var(--ink-soft);font-weight:400;margin:9px 0}
+ul li{padding-left:20px}
+ul li::before{content:"";position:absolute;left:2px;top:.92em;width:10px;height:1px;background:var(--accent);opacity:.75}
+ol.steps{counter-reset:step}
+ol.steps li{counter-increment:step;padding-left:34px}
+ol.steps li::before{
+  content:counter(step,decimal-leading-zero);position:absolute;left:0;top:5px;
+  font-family:var(--serif);font-size:16px;letter-spacing:.02em;color:var(--accent);
+}
+code{
+  font-family:var(--mono);font-size:1em;background:rgba(30,27,23,.05);
+  color:#4b3f35;padding:1px 4px;border-radius:2px;
+  overflow-wrap:anywhere;
+}
+.note{
+  margin:26px 0;padding:2px 0 2px 18px;border-left:1px solid var(--accent);
+  font-size:17px;line-height:1.88;color:var(--ink-soft);font-weight:400;
+}
+.note b{display:block;font-size:16px;letter-spacing:.14em;color:var(--accent);font-weight:500;margin-bottom:4px}
+a.text{border-bottom:1px solid rgba(139,59,44,.35);text-decoration:none;transition:color .2s ease,border-color .2s ease}
+a.text:hover{color:var(--accent);border-color:var(--accent)}
+
+.margin{padding-top:62px}
+.mnote{margin-bottom:42px;font-size:17px;line-height:1.88;color:var(--muted)}
+.mnote-label{
+  display:block;font-size:16px;letter-spacing:.14em;color:var(--accent);
+  padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid var(--rule);
+}
+
+.pager{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:16px;
+  margin-top:64px;padding-top:20px;border-top:1px solid var(--rule-strong);
+}
+.pager-count{font-family:var(--serif);font-size:16px;letter-spacing:.12em;color:var(--muted);text-align:center;padding-bottom:2px}
+.pager-link{display:flex;flex-direction:column;border:0;text-decoration:none;color:var(--ink);max-width:220px}
+.pager-link.next{text-align:right;justify-self:end;align-items:flex-end}
+.pager-link .tiny{font-size:16px;letter-spacing:.12em;color:var(--muted);margin-bottom:5px}
+.pager-link .title{font-family:var(--serif);font-size:20px;line-height:1.5;transition:color .2s ease}
+.pager-link:hover .title{color:var(--accent)}
+.colophon{
+  margin-top:54px;padding-top:14px;border-top:1px solid var(--rule);
+  display:flex;justify-content:space-between;gap:16px;
+  font-size:16px;letter-spacing:.08em;line-height:1.8;color:var(--muted);
+}
+
+.table-wrap{overflow-x:auto;margin:18px 0 10px var(--lvl2)}
+table{width:100%;border-collapse:collapse;font-size:16.5px}
+th{
+  font-size:16px;letter-spacing:.08em;color:var(--muted);font-weight:500;
+  text-align:left;padding:9px 12px;border-top:1px solid var(--rule-strong);
+  border-bottom:1px solid var(--rule-strong);white-space:nowrap;
+}
+td{padding:9px 12px;border-bottom:1px solid var(--rule);color:var(--ink-soft);vertical-align:top;line-height:1.9}
+tbody tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+details{margin:18px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+article > details{margin-left:var(--lvl2)}
+summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 0;font-size:16px;letter-spacing:.1em;color:var(--accent);font-weight:400;list-style:none}
+summary::before{content:"+";font-size:16px;line-height:1;letter-spacing:0;flex:0 0 auto}
+details[open] summary::before{content:"−"}
+summary::-webkit-details-marker{display:none}
+details .inner{padding:0 0 10px}
+details .inner .table-wrap{margin-left:0}
+
+.nowrap{white-space:nowrap}
+
+@media (max-width:1180px){
+  .shell{grid-template-columns:170px minmax(0,1fr);gap:40px}
+  .margin{display:none}
+}
+@media (max-width:760px){
+  .masthead-inner{padding:24px 24px 18px;align-items:flex-start}
+  .issue{display:none}
+  .shell{display:block;padding:0 24px 56px}
+  .side{padding-top:32px;margin-bottom:36px}
+  .side-label{margin-bottom:10px}
+  .side nav{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px 20px}
+  .chapter{display:block;padding:4px 0}
+  .chapter.on{color:var(--accent)}
+  .chapter .no{display:none}
+  .chapter.on::before{display:none}
+  .side-foot{margin-top:18px;flex-direction:row;gap:18px}
+  :root{--lvl1:1.2em;--lvl2:2.4em}
+  .chapter-head{padding:38px 0 32px}
+  .chapter-no{font-size:72px}
+  h1{font-size:38px}
+  h2{font-size:24px;margin-top:42px}
+  .pager{grid-template-columns:1fr;gap:18px}
+  .pager-count{text-align:left}
+  .pager-link.next{justify-self:start;text-align:left;align-items:flex-start}
+  .colophon{flex-direction:column;gap:4px}
+}
+
+@media (max-width:560px){
+  .stack3 thead{display:none}
+  .stack3,.stack3 tbody{display:block;width:100%}
+  .stack3 tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:12px 0;border-bottom:1px solid var(--rule)}
+  .stack3 tr:last-child{border-bottom:0}
+  .stack3 td{display:block;width:auto;padding:0;border:0;line-height:1.8}
+  .stack3 td:first-child{color:var(--ink);font-weight:500}
+  .stack3 td:nth-child(2)::before,.stack3 td:nth-child(3)::before{color:var(--muted);display:inline-block;margin-right:6px}
+  .themes td:nth-child(2){margin-left:auto}
+  .themes td:nth-child(3){flex-basis:100%;margin-top:2px}
+  .themes td:nth-child(2)::before{content:"日期"}
+  .themes td:nth-child(3)::before{content:"备注"}
+  .pool-list td:nth-child(2){order:3;flex-basis:100%;margin-top:2px}
+  .pool-list td:nth-child(3){order:2;margin-left:auto}
+  .pool-list td:nth-child(2)::before{content:"开放时间"}
+  .pool-list td:nth-child(3)::before{content:"池号"}
+}
+
+@media print{
+  @page{size:A4;margin:18mm}
+  body{background:#fff;color:#000;font-size:12pt}
+  .masthead{padding:0 0 8mm;border-color:#999}
+  .masthead-inner{max-width:none;padding:0}
+  .shell{display:block;max-width:none;padding:0}
+  .side,.margin{display:none}
+  .chapter-head{padding:0 0 7mm;border-color:#999}
+  .chapter-no{font-size:58pt;color:#ddd;margin-bottom:6mm}
+  h1{font-size:26pt}
+  h2{font-size:15pt;margin-top:9mm;break-after:avoid}
+  h3{break-after:avoid}
+  article{padding-top:5mm}
+  .note{break-inside:avoid;border-color:#999}
+  .pager{display:none}
+  .colophon{margin-top:10mm;border-color:#ccc}
+}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="wordmark">
+      <span class="mark">OSL</span>
+      <span class="wordmark-text"><b>开放空间</b><small>使用手册 / HANDBOOK</small></span>
+    </div>
+    <div class="issue"><b>本地手册 · 五篇</b></div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="side">
+    <div class="side-label">目录 / CONTENTS</div>
+    <nav>
+      <a class="chapter" href="start.html"><span class="no">01</span><span class="name">使用说明</span></a>
+      <a class="chapter on" href="garden.html" aria-current="page"><span class="no">02</span><span class="name">家园主题</span></a>
+      <a class="chapter" href="pool.html"><span class="no">03</span><span class="name">卡池时间</span></a>
+      <a class="chapter" href="items.html"><span class="no">04</span><span class="name">道具列表</span></a>
+      <a class="chapter" href="trouble.html"><span class="no">05</span><span class="name">常见问题</span></a>
+    </nav>
+    <div class="side-foot"><span>五篇 · 本地文件</span><span>Ctrl+P 打印</span></div>
+  </aside>
+
+  <main class="book">
+    <header class="chapter-head">
+      <div class="chapter-no" aria-hidden="true">02</div>
+      <div class="kicker">第二章 / 家园主题</div>
+      <h1>把家园，<br>换到另一个季节</h1>
+      <p class="lead">家园的树、灯和地面装饰，都跟着游戏日期走。改一个日期，季节和节日就换一套。</p>
+    </header>
+
+    <article>
+
+      <h2>怎么换</h2>
+      <p>打开<strong>控制台 → 快捷发放</strong>。最上面就是「游戏时间」，格式是 <code>年-月-日</code>，比如 <code>2026-08-20</code>。填好点「应用」。</p>
+      <ol class="steps">
+        <li>先确认启动页「服务端」是「运行中」；没启动就先回启动页点「启动游戏」。</li>
+        <li>在「游戏时间」里填日期，点「应用」。之后去 控制台 → 指令发放，输出里会多一行带 CLOCK 的记录。</li>
+        <li>回游戏，走到家园看一眼。一般当场就变；没变就退到标题界面，重新登录一次。</li>
+        <li>想回到现实时间，点「回到今天」，或者在指令里输入 <code>clock 0</code>。</li>
+      </ol>
+      <div class="note"><b>会连带改别的</b>签到、活动倒计时、体力恢复，都按你改的那天算。看完主题记得改回来。</div>
+      <div class="note"><b>一次只生效一个</b>想换另一个主题，直接应用新日期，不用先回到今天。</div>
+
+      <h2>常用主题</h2>
+      <p>下面每个日期都能触发对应主题，先挑一个试。表里只是一天，不代表这个主题只开一天；更完整的区间在下面。</p>
+      <div class="table-wrap"><table class="stack3 themes">
+        <thead><tr><th>主题</th><th>日期</th><th>备注</th></tr></thead>
+        <tbody>
+          <tr><td>樱花季</td><td class="nowrap"><code>2026-08-20</code></td><td>满开版，推荐先试这个</td></tr>
+          <tr><td>万圣节</td><td class="nowrap"><code>2026-11-05</code></td><td>秋日节日装饰</td></tr>
+          <tr><td>圣诞节</td><td class="nowrap"><code>2025-12-28</code></td><td>冬季节日装饰</td></tr>
+          <tr><td>新年</td><td class="nowrap"><code>2027-02-13</code></td><td>新年装饰</td></tr>
+          <tr><td>火锅</td><td class="nowrap"><code>2026-01-14</code></td><td>冬日聚餐主题</td></tr>
+          <tr><td>摩天轮</td><td class="nowrap"><code>2026-10-13</code></td><td>游乐园夜色</td></tr>
+          <tr><td>蛋糕</td><td class="nowrap"><code>2025-07-28</code></td><td>甜品主题</td></tr>
+          <tr><td>乐队招募</td><td class="nowrap"><code>2025-09-05</code></td><td>舞台主题</td></tr>
+          <tr><td>半周年庆</td><td class="nowrap"><code>2025-10-11</code></td><td>庆典装饰</td></tr>
+          <tr><td>周年庆典</td><td class="nowrap"><code>2026-04-13</code></td><td>周年装饰</td></tr>
+        </tbody>
+      </table></div>
+
+      <details>
+        <summary>完整时间段（按主题分组，来自游戏配置）</summary>
+        <div class="inner">
+          <p>下面只列带日期的区间；默认主题随时可用。同一个主题可能有多段，日期落在任意一段里都会触发。</p>
+          <h3>万圣节</h3>
+          <div class="table-wrap"><table><thead><tr><th>开始</th><th>结束</th></tr></thead><tbody>
+            <tr><td class="nowrap">2026-07-16</td><td class="nowrap">2026-07-27</td></tr>
+            <tr><td class="nowrap">2026-10-29</td><td class="nowrap">2026-11-11</td></tr>
+          </tbody></table></div>
+          <h3>圣诞节</h3>
+          <div class="table-wrap"><table><thead><tr><th>开始</th><th>结束</th></tr></thead><tbody>
+            <tr><td class="nowrap">2025-05-16</td><td class="nowrap">2025-05-29</td></tr>
+            <tr><td class="nowrap">2025-12-18</td><td class="nowrap">2026-01-07</td></tr>
+            <tr><td class="nowrap">2026-07-30</td><td class="nowrap">2026-08-10</td></tr>
+            <tr><td class="nowrap">2026-09-10</td><td class="nowrap">2026-09-20</td></tr>
+            <tr><td class="nowrap">2026-12-17</td><td class="nowrap">2026-12-27</td></tr>
+          </tbody></table></div>
+          <h3>樱花季</h3>
+          <div class="table-wrap"><table><thead><tr><th>开始</th><th>结束</th></tr></thead><tbody>
+            <tr><td class="nowrap">2025-11-27</td><td class="nowrap">2025-11-27</td></tr>
+            <tr><td class="nowrap">2025-11-28</td><td class="nowrap">2025-11-28</td></tr>
+            <tr><td class="nowrap">2025-11-29</td><td class="nowrap">2025-11-29</td></tr>
+            <tr><td class="nowrap">2025-11-30</td><td class="nowrap">2025-11-30</td></tr>
+            <tr><td class="nowrap">2025-12-01</td><td class="nowrap">2025-12-01</td></tr>
+            <tr><td class="nowrap">2025-12-02</td><td class="nowrap">2025-12-02</td></tr>
+            <tr><td class="nowrap">2025-12-03</td><td class="nowrap">2025-12-03</td></tr>
+            <tr><td class="nowrap">2025-12-04</td><td class="nowrap">2025-12-07</td></tr>
+            <tr><td class="nowrap">2026-08-13</td><td class="nowrap">2026-08-13</td></tr>
+            <tr><td class="nowrap">2026-08-14</td><td class="nowrap">2026-08-14</td></tr>
+            <tr><td class="nowrap">2026-08-15</td><td class="nowrap">2026-08-15</td></tr>
+            <tr><td class="nowrap">2026-08-16</td><td class="nowrap">2026-08-16</td></tr>
+            <tr><td class="nowrap">2026-08-17</td><td class="nowrap">2026-08-17</td></tr>
+            <tr><td class="nowrap">2026-08-18</td><td class="nowrap">2026-08-18</td></tr>
+            <tr><td class="nowrap">2026-08-18</td><td class="nowrap">2026-08-23</td></tr>
+            <tr><td class="nowrap">2026-08-19</td><td class="nowrap">2026-08-19</td></tr>
+            <tr><td class="nowrap">2027-03-18</td><td class="nowrap">2027-03-18</td></tr>
+            <tr><td class="nowrap">2027-03-19</td><td class="nowrap">2027-03-19</td></tr>
+            <tr><td class="nowrap">2027-03-20</td><td class="nowrap">2027-03-20</td></tr>
+            <tr><td class="nowrap">2027-03-21</td><td class="nowrap">2027-03-21</td></tr>
+            <tr><td class="nowrap">2027-03-22</td><td class="nowrap">2027-03-22</td></tr>
+            <tr><td class="nowrap">2027-03-23</td><td class="nowrap">2027-03-23</td></tr>
+            <tr><td class="nowrap">2027-03-24</td><td class="nowrap">2027-03-24</td></tr>
+            <tr><td class="nowrap">2027-03-25</td><td class="nowrap">2027-03-28</td></tr>
+          </tbody></table></div>
+          <h3>火锅</h3>
+          <div class="table-wrap"><table><thead><tr><th>开始</th><th>结束</th></tr></thead><tbody>
+            <tr><td class="nowrap">2026-01-07</td><td class="nowrap">2026-01-21</td></tr>
+            <tr><td class="nowrap">2026-08-27</td><td class="nowrap">2026-09-06</td></tr>
+          </tbody></table></div>
+          <h3>摩天轮</h3>
+          <div class="table-wrap"><table><thead><tr><th>开始</th><th>结束</th></tr></thead><tbody>
+            <tr><td class="nowrap">2025-06-20</td><td class="nowrap">2025-06-21</td></tr>
+            <tr><td class="nowrap">2025-06-21</td><td class="nowrap">2025-06-22</td></tr>
+            <tr><td class="nowrap">2025-06-22</td><td class="nowrap">2025-06-27</td></tr>
+            <tr><td class="nowrap">2025-06-27</td><td class="nowrap">2025-06-28</td></tr>
+            <tr><td class="nowrap">2025-06-28</td><td class="nowrap">2025-06-29</td></tr>
+            <tr><td class="nowrap">2025-06-29</td><td class="nowrap">2025-06-29</td></tr>
+            <tr><td class="nowrap">2026-09-24</td><td class="nowrap">2026-09-25</td></tr>
+            <tr><td class="nowrap">2026-09-25</td><td class="nowrap">2026-09-26</td></tr>
+            <tr><td class="nowrap">2026-09-26</td><td class="nowrap">2026-09-27</td></tr>
+            <tr><td class="nowrap">2026-09-27</td><td class="nowrap">2026-09-28</td></tr>
+            <tr><td class="nowrap">2026-09-28</td><td class="nowrap">2026-09-29</td></tr>
+            <tr><td class="nowrap">2026-09-29</td><td class="nowrap">2026-10-04</td></tr>
+            <tr><td class="nowrap">2026-10-05</td><td class="nowrap">2026-10-22</td></tr>
+          </tbody></table></div>
+          <h3>蛋糕</h3>
+          <div class="table-wrap"><table><thead><tr><th>开始</th><th>结束</th></tr></thead><tbody>
+            <tr><td class="nowrap">2025-07-11</td><td class="nowrap">2025-08-14</td></tr>
+            <tr><td class="nowrap">2026-12-03</td><td class="nowrap">2026-12-13</td></tr>
+          </tbody></table></div>
+          <h3>乐队招募</h3>
+          <div class="table-wrap"><table><thead><tr><th>开始</th><th>结束</th></tr></thead><tbody>
+            <tr><td class="nowrap">2025-08-15</td><td class="nowrap">2025-09-25</td></tr>
+            <tr><td class="nowrap">2026-11-22</td><td class="nowrap">2026-12-02</td></tr>
+          </tbody></table></div>
+          <h3>半周年庆</h3>
+          <div class="table-wrap"><table><thead><tr><th>开始</th><th>结束</th></tr></thead><tbody>
+            <tr><td class="nowrap">2025-09-26</td><td class="nowrap">2025-10-25</td></tr>
+            <tr><td class="nowrap">2026-11-12</td><td class="nowrap">2026-11-21</td></tr>
+          </tbody></table></div>
+          <h3>新年</h3>
+          <div class="table-wrap"><table><thead><tr><th>开始</th><th>结束</th></tr></thead><tbody>
+            <tr><td class="nowrap">2026-02-12</td><td class="nowrap">2026-03-11</td></tr>
+            <tr><td class="nowrap">2026-12-31</td><td class="nowrap">2027-01-10</td></tr>
+            <tr><td class="nowrap">2027-01-28</td><td class="nowrap">2027-02-28</td></tr>
+          </tbody></table></div>
+          <h3>周年庆典</h3>
+          <div class="table-wrap"><table><thead><tr><th>开始</th><th>结束</th></tr></thead><tbody>
+            <tr><td class="nowrap">2026-03-26</td><td class="nowrap">2026-05-01</td></tr>
+          </tbody></table></div>
+        </div>
+      </details>
+
+      <h2>没反应怎么办</h2>
+      <ol class="steps">
+        <li>先看启动页「服务端」是不是「运行中」；不是就先启动游戏。</li>
+        <li>日期格式必须是 <code>年-月-日</code>，中间是横杠，不要写成斜杠。</li>
+        <li>点完「应用」去「控制台 → 指令发放」看输出，正常会有一行带 CLOCK 的记录。</li>
+        <li>还是没有，退到标题界面重新登录一次；再不行就导出诊断包，把 zip 发过来。</li>
+      </ol>
+      <div class="note"><b>别急着反复改</b>一次只应用一个日期。连续改很多次，游戏里可能还停在旧场景；退出重登比反复点更稳。</div>
+
+    </article>
+
+    <nav class="pager">
+      <a class="pager-link prev" href="start.html"><span class="tiny">上一章 / PREV</span><span class="title">使用说明</span></a>
+      <span class="pager-count">02 / 05</span>
+      <a class="pager-link next" href="pool.html"><span class="tiny">下一章 / NEXT</span><span class="title">卡池时间</span></a>
+    </nav>
+
+    <footer class="colophon">
+      <span>OSL · 开放空间 · 使用手册</span>
+      <span>本地文件 · 不联网</span>
+    </footer>
+  </main>
+
+  <aside class="margin">
+    <div class="mnote"><span class="mnote-label">旁注 / 游戏日期</span>只改这台客户端看到的「现在」，不会去改服务器上的存档。看完记得改回来。</div>
+    <div class="mnote"><span class="mnote-label">旁注 / 主题区间</span>表里的日期只是触发日；同一个主题可能跨多天，展开完整时间段看区间。</div>
+    <div class="mnote"><span class="mnote-label">旁注 / 恢复</span>「回到今天」等于 clock 0；改完最好退到标题界面重登一次。</div>
+  </aside>
+</div>
+</body>
+</html>

@@ -1,0 +1,67 @@
+# dependencies / build outputs
+node_modules/
+dist/
+build/
+out/
+pyi/
+*.exe
+*.dll
+*.pyd
+*.pyc
+__pycache__/
+.venv/
+venv/
+*.spec.bak
+_build*/
+*.egg-info/
+
+# runtime data (never commit)
+存档/
+日志/
+**/player.db
+**/player.db*
+**/clock.txt
+**/*.json.gz
+**/*.log
+**/*.pcapng
+**/*.etl
+**/账号导出/
+**/备份/
+**/诊断包/
+**/头像/
+launcher/data/items_index.json
+launcher/OSL.config.json
+server/of-ps/resources/data/
+server/of-ps/resources/swirlnoisetexture/
+server/of-ps/templates/
+server/of-ps/proto/net_pb2.py
+server/of-ps/player.db*
+
+# local secrets / capture samples
+server/sdk_stub/stub_config.json
+server/sdk_stub/payload_*.json
+server/sdk_stub/payload_template.json
+server/sdk_stub/_variant_sizes.json
+server/mitm/mitmdump.exe
+server/mitm/conf
+server/mitm/mitmproxy-ca-cert.cer
+**/mitmproxy-ca-cert.cer
+*.cer
+server/mitm/*.pem
+server/mitm/*.key
+*.pem
+*.key
+*.pfx
+
+# editor / temp
+*.bak
+*.bak-*
+*.tmp
+*.orig
+.DS_Store
+Thumbs.db
+
+# probe / debug leftovers
+probe*.png
+probe*.log
+_t/
