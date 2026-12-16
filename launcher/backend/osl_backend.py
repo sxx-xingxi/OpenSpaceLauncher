@@ -60,7 +60,7 @@ CLOCK = os.path.join(DATA, 'clock.txt')
 # 配置/日志跟着包根走；player.db 才受 --data-dir / OSL_DATA_DIR 影响
 PATHS['db'] = DB
 core.PATHS = PATHS
-VERSION = '0.6.2'
+VERSION = '1.0.0'
 core.archive_changelogs(VERSION)
 PORTS = (21000, 21001, 18080)
 

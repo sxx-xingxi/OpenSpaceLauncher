@@ -2,6 +2,8 @@
 
 本项目源码仓库计划从 **v1.0** 开始作为正式发行仓库。v1.0 之前（0.6.x 阶段）的更新清单与发行包继续放在 [`OpenSpaceLauncher-updates`](https://github.com/sxx-xingxi/OpenSpaceLauncher-updates)，以保证已经安装的 0.6.2 能正常收到后续小更新。
 
+> **当前状态（2026-12-16）**：v1.0.0 已完成切源并发布。本仓库根目录已有 `version.json`；旧仓库 `version.json` 已指向本仓库 Release 的 v1.0.0，仅作为 0.6.x 客户端的过渡清单。
+
 ## 当前阶段（v1.0 之前）
 
 - 更新清单：`OpenSpaceLauncher-updates` 仓库根目录的 `version.json`。
@@ -9,7 +11,7 @@
 - `launcher/package.json` 的 `osl.updateUrls` **保持指向旧仓库，不要提前切换**，否则 0.6.x 客户端会读不到更新清单。
 - 0.6.x 的每次更新照常发布完整包与 `OSL-<版本>-update.zip`，并更新旧仓库的 `version.json`。
 
-## v1.0 切换清单
+## v1.0 切换清单（v1.0.0 已完成）
 
 1. 在本仓库根目录准备 `version.json`，其中 `full.urls` 与 `patch.urls` 指向本仓库 Release 的下载地址。
 2. 把 `launcher/package.json` 的 `version` 升到 v1.0 对应版本号（沿用三段式，如 `1.0.0`），并将 `osl.updateUrls` 改为本仓库 `main` 分支（以实际默认分支为准）的 `version.json` 及 gh-proxy、ghfast 镜像地址。

@@ -1,14 +1,14 @@
 {
   "name": "osl-launcher",
-  "version": "0.6.2",
+  "version": "1.0.0",
   "private": true,
   "description": "OSL 开放空间 启动器",
   "main": "main/main.js",
   "osl": {
     "updateUrls": [
-      "https://raw.githubusercontent.com/sxx-xingxi/OpenSpaceLauncher-updates/main/version.json",
-      "https://gh-proxy.com/https://raw.githubusercontent.com/sxx-xingxi/OpenSpaceLauncher-updates/main/version.json",
-      "https://ghfast.top/https://raw.githubusercontent.com/sxx-xingxi/OpenSpaceLauncher-updates/main/version.json"
+      "https://raw.githubusercontent.com/sxx-xingxi/OpenSpaceLauncher/main/version.json",
+      "https://gh-proxy.com/https://raw.githubusercontent.com/sxx-xingxi/OpenSpaceLauncher/main/version.json",
+      "https://ghfast.top/https://raw.githubusercontent.com/sxx-xingxi/OpenSpaceLauncher/main/version.json"
     ]
   },
   "scripts": {

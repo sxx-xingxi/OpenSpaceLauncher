@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "latest": "1.0.0",
+  "published": "2026-12-16",
+  "notes": "v1.0.0 正式版\n- 更新清单与发行包迁入源码仓库 OpenSpaceLauncher，后续自动更新读取本仓库的 version.json；旧仓库保留过渡清单。\n- 修复新建账号排序与启动页状态卡文案。\n- 整合 0.6.3 的自动存档快照（30 分钟 / 保留 10 份 / 停止时补一份）、自定义 uid 建号修复与联机连通性测试改进。",
+  "full": {
+    "url": "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.0.0/OSL-1.0.0.zip",
+    "urls": [
+      "https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.0.0/OSL-1.0.0.zip",
+      "https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.0.0/OSL-1.0.0.zip",
+      "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.0.0/OSL-1.0.0.zip"
+    ],
+    "size": 247598650,
+    "sha256": "EC2FC05E99995102BCCD0A78CEF284AA440C3379D52E8D20713F32C572A27F69"
+  },
+  "patch": {
+    "url": "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.0.0/OSL-1.0.0-update.zip",
+    "urls": [
+      "https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.0.0/OSL-1.0.0-update.zip",
+      "https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.0.0/OSL-1.0.0-update.zip",
+      "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.0.0/OSL-1.0.0-update.zip"
+    ],
+    "size": 89385447,
+    "sha256": "CBD04758169E83A8884942F8B740F9F8A1081F7A9423DAD3668B32BD6550D80E",
+    "base": "0.6.3",
+    "electron": "44.7.0"
+  }
+}

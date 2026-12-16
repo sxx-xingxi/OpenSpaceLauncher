@@ -37,4 +37,4 @@
 
 ## 关于更新源
 
-`launcher/package.json` 里的 `osl.updateUrls` 当前指向 GitHub 上的 `OpenSpaceLauncher-updates` 仓库及其公开镜像。v1.0 之前，更新清单与发行包仍放在该仓库；从 v1.0 起将迁入本项目源码仓库并改用源码仓库作为更新源，旧仓库仅作过渡清单使用。过渡安排见 `RELEASING.md`。本项目按当前源码以 AGPL-3.0 发布，与更新源仓库中的发布物互相独立。
+`launcher/package.json` 里的 `osl.updateUrls` 现指向本项目源码仓库 `main` 分支的 `version.json` 及其公开镜像。v1.0 起，更新清单和发行包在本仓库发布；旧仓库 `OpenSpaceLauncher-updates` 仅保留过渡清单，供 0.6.x 客户端升级到 v1.0.0，升级后客户端会自动改用本仓库更新源。过渡安排见 `RELEASING.md`。本项目按当前源码以 AGPL-3.0 发布，与更新源仓库中的发布物互相独立。
