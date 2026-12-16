@@ -410,7 +410,12 @@
   window.__oslItems = { attached: true, loads: 0, lastErr: null, rows: 0, page: 1, pages: 1 }
 
   const fmt = n => (Number(n) || 0).toLocaleString('en-US')
-  const curUid = () => Number((document.querySelector('.pick[data-pick]') || {}).dataset && document.querySelector('.pick[data-pick]').dataset.pick) || 0
+  const itemsSub = document.querySelector('.subv[data-subv="items"]')
+  const curUid = () => {
+    const p = itemsSub ? itemsSub.querySelector('.pick[data-pick]') : null
+    const s = p ? String(p.dataset.pick || '').trim() : ''
+    return /^\d+$/.test(s) ? Number(s) : 0
+  }
   function updSum () { if (sum) sum.textContent = picked.size ? ('已选 ' + picked.size + ' 件') : '还没选' }
   function render () {
     tbody.innerHTML = ''
@@ -576,84 +581,17 @@
   function payload () { return Array.from(picked.entries()).map(([id, v]) => [id, v.num]) }
   async function send (mode) {
     const items = payload()
-    if (!curUid() || !items.length) { if (sum) sum.textContent = '先勾选要发的道具'; return }
+    const uid = curUid()
+    if (!uid || !items.length) { if (sum) sum.textContent = !uid ? '先在「发给」里选一个账号' : '先勾选要发的道具'; return }
     if (sum) sum.textContent = '发送中…'
-    const r = await window.osl.call('give', { uid: curUid(), items, mode })
+    const r = await window.osl.call('give', { uid, items, mode })
     const d = (r && r.data) || {}
-    if (sum) sum.textContent = d.ok ? ('已' + (mode === 'mail' ? '放进邮件' : '发放') + '：' + items.length + ' 种') : ('失败：' + (d.error || '未知'))
+    if (sum) sum.textContent = d.ok ? (d.message || ('已' + (mode === 'mail' ? '放进邮件' : '发放') + '：' + items.length + ' 种')) : ('失败：' + (d.error || '未知'))
   }
   if (btnMail) btnMail.addEventListener('click', () => send('mail'))
   if (btnGive) btnGive.addEventListener('click', () => send('bag'))
   document.querySelectorAll('.nav2[data-subv="items"]').forEach(b => b.addEventListener('click', () => setTimeout(load, 80)))
   loadFav().then(load)
-})()
-
-; (function oslPickSync () {
-  let sig = ''
-  function attach (el) {
-    if (el.__oslCap) return
-    el.__oslCap = true
-    el.addEventListener('click', (ev) => {
-      const o = ev.target.closest('.pickopt')
-      if (!o) return
-      ev.stopPropagation()
-      ev.preventDefault()
-      el.dataset.v = o.dataset.v
-      el.dataset.pick = o.dataset.v
-      const nm = (o.querySelector('span') || {}).textContent || ''
-      const uid = (o.querySelector('i') || {}).textContent || ''
-      const btn = el.querySelector('.pickbtn')
-      if (btn) btn.innerHTML = '<span>' + nm + '</span>' + (uid ? '<i>' + uid + '</i>' : '') + '<b>▾</b>'
-      el.classList.remove('on')
-    }, true)
-  }
-  async function tick () {
-    try {
-      // 控制台只列「当前在线角色」：在线列表来自服务端 /online（与 give 同源）
-      let live = []
-      try {
-        const rr = await window.osl.call('online')
-        const dd = rr && rr.data ? rr.data : {}
-        live = Array.isArray(dd.list) ? dd.list : []
-      } catch (_) {}
-      const accs = live.map(a => ({
-        uid: (a.uid != null ? a.uid : (a.id != null ? a.id : '')),
-        name: (a.name || a.user || a.username || a.nick || '')
-      })).filter(a => a.uid !== '')
-      if (!accs.length) {
-        document.querySelectorAll('[data-pick]').forEach(el => {
-          const pop = el.querySelector('.pickpop')
-          if (!pop) return
-          pop.innerHTML = '<div class="pickopt" data-v=""><span>当前没有在线角色，先进游戏再发</span></div>'
-        })
-        return
-      }
-      const key = accs.map(a => a.uid + ':' + a.name).join('|')
-      if (key === sig) return
-      sig = key
-      document.querySelectorAll('[data-pick]').forEach(el => {
-        const pop = el.querySelector('.pickpop')
-        if (!pop) return
-        let html = accs.map(a => '<div class="pickopt" data-v="' + a.uid + '"><span>' + a.name + '</span><i>' + a.uid + '</i></div>').join('')
-        if (accs.length > 1) {
-          html += '<div class="pickopt" data-v="online"><span>发给当前所有在线账号</span></div>'
-        }
-        pop.innerHTML = html
-        attach(el)
-        const cur = String(el.dataset.pick || el.dataset.v || '')
-        const hit = accs.find(a => String(a.uid) === String(cur))
-        if (!hit) {
-          el.dataset.pick = ''
-          const bt0 = el.querySelector('.pickbtn')
-          if (bt0) bt0.innerHTML = '<span>请选择账号</span><b>▾</b>'
-        }
-        const btn = el.querySelector('.pickbtn')
-        if (btn && hit) btn.innerHTML = '<span>' + hit.name + '</span><i>' + hit.uid + '</i><b>▾</b>'
-      })
-    } catch (e) {}
-  }
-  setTimeout(tick, 700)
-  setInterval(tick, 3000)
 })()
 
 // 全局刷新（Ctrl+R）；右下角那行提示写在 index.html 的 appfoot 里
@@ -670,11 +608,6 @@ function bootInit () {
     const b = document.querySelector('#seg button[data-m="local"]')
     if (b) b.click()
   } catch (_) {}
-  document.querySelectorAll('[data-pick]').forEach(el => {
-    el.dataset.pick = ''
-    const b = el.querySelector('.pickbtn')
-    if (b) b.innerHTML = '<span>请选择账号</span><b>▾</b>'
-  })
 }
 document.addEventListener('DOMContentLoaded', function () { setTimeout(bootInit, 260) });
 ;(() => {
@@ -803,13 +736,14 @@ function syncById (rows) {
     el.appendChild(d); el.scrollTop = el.scrollHeight
   }
   const toast = (text, opt) => window.UI.toast(text, opt)
-  const curUid = () => { const p = $('[data-pick]'); return p ? (p.dataset.pick || '').trim() : '' }
+  const pickOf = (root) => (root || document).querySelector('.pick[data-pick]') || $('.pick[data-pick]')
+  const pickValue = (root) => { const p = pickOf(root); return p ? String(p.dataset.pick || '').trim() : '' }
 
   async function runMail () {
-    const u = curUid()
-    if (!u || u === 'all') {
-      const pk = $('#mailGo') && $('#mailGo').closest('.subv').querySelector('.pick')
-      UI.invalid(pk || $('#mailTitle'), '邮件只能发给一个账号，先在「发给」里选一个')
+    const scope = ($('#mailGo') && $('#mailGo').closest('.subv')) || document
+    const u = pickValue(scope)
+    if (!/^\d+$/.test(u)) {
+      UI.invalid(pickOf(scope) || $('#mailTitle'), '邮件只能发给一个账号，先在「发给」里选一个')
       return
     }
     const title = ($('#mailTitle') || {}).value || ''
@@ -842,9 +776,137 @@ function syncById (rows) {
     const t = (text != null ? text : (($('#cmdIn') || {}).value || '')).trim()
     if (!t) return
     const r = await call('gm_send', { cmd: t })
-    const d = r.data || {}
-    log(t, d.ok ? '已执行' : ('失败：' + (d.error || '')))
-    if (!d.ok) UI.fail(d.error, { fallback: '这条指令没执行，原因看下面输出。' })
+    const d = (r && r.data) || {}
+    const ok = !!(r && r.ok && d.ok)
+    log(t, ok ? '已执行' : ('失败：' + (d.error || (r && r.error) || '')))
+    if (!ok) UI.fail(d.error || (r && r.error), { fallback: '这条指令没执行，原因看下面输出。' })
+    return ok
+  }
+
+  async function sendMailQuick (uid, items, title, content) {
+    const r = await call('give', { uid, items, mode: 'mail', title: title || 'OSL 快捷发放', content: content || '' })
+    const d = (r && r.data) || {}
+    if (d.ok) {
+      log('发放 → ' + uid + '（邮箱）', '已放进邮箱：' + items.length + ' 种')
+      toast('已发到邮箱', { type: 'ok', detail: '共 ' + items.length + ' 种道具' })
+    } else {
+      log('发放失败', d.error || '')
+      UI.fail(d.error, { fallback: '这次没发到邮箱，确认服务端在运行后再试。' })
+    }
+    return !!d.ok
+  }
+
+  async function giveKind (uid, kind) {
+    const r = await call('give', { uid, kind })
+    const d = (r && r.data) || {}
+    if (d.ok) {
+      const msg = d.message || '已执行'
+      log('发放 → ' + uid, msg)
+      toast(kind === 'resources' ? '已发到邮箱' : '已发放', { type: 'ok', detail: msg })
+    } else {
+      log('发放失败', d.error || '')
+      UI.fail(d.error, { fallback: kind === 'tools' ? '采集工具需要角色在线；先让账号进游戏再试。' : '这次没发出去，确认服务端在运行后再试。' })
+    }
+    return !!d.ok
+  }
+
+  async function unlockActions (uid) {
+    const r = await call('unlock_actions', { uid })
+    const d = (r && r.data) || {}
+    if (d.ok) {
+      const msg = d.message || '已解锁全部动作表情'
+      log('解锁动作 → ' + uid, msg)
+      toast('已解锁全部动作表情', { type: 'ok', detail: msg })
+    } else {
+      log('解锁失败', d.error || '')
+      UI.fail(d.error, { fallback: '解锁没完成，确认服务端在运行后再试。' })
+    }
+    return !!d.ok
+  }
+
+  async function askFirework (cmd) {
+    const parts = String(cmd || '').trim().split(/\s+/).slice(1)
+    const num = (x, d) => (x && /^\d+$/.test(x) ? x : d)
+    const id = num(parts[0], '10000')
+    const dur = num(parts[1], '120')
+    const start = num(parts[2], '')
+    const opts = [
+      { id: 10000, label: '烟火大会 01 · 1' },
+      { id: 10001, label: '烟火大会 01 · 2' },
+      { id: 10002, label: '烟火大会 01 · 3' },
+      { id: 10003, label: '烟火大会 01 · 4' },
+      { id: 10004, label: '烟火大会 01 · 5' },
+      { id: 10005, label: '烟火大会 01 · 6' },
+      { id: 10006, label: '烟火大会 · 马年' },
+      { id: 10007, label: '烟火大会 · 周年庆' }
+    ]
+    let htmlOpts = opts.map(o => '<option value="' + o.id + '"' + (String(o.id) === String(id) ? ' selected' : '') + '>' + o.label + '</option>').join('')
+    if (!opts.some(o => String(o.id) === String(id))) {
+      htmlOpts += '<option value="' + id + '" selected>自定义（' + id + '）</option>'
+    }
+    let eId, eDur, eStart
+    await UI.modal({
+      title: '放烟花',
+      okText: '执行',
+      html: '<div class="ui-form">' +
+        '<div class="ui-row"><div class="ui-cell"><label>烟花</label><select class="field" id="fwId">' + htmlOpts + '</select></div>' +
+        '<div class="ui-cell"><label>持续秒数</label><input class="field" id="fwDur" inputmode="numeric" value="' + dur + '"></div></div>' +
+        '<label>开始时间（Unix 秒，留空=立即）</label><input class="field" id="fwStart" inputmode="numeric" value="' + start + '" placeholder="留空表示现在开始">' +
+        '<div class="hint">对应指令：firework &lt;烟花ID&gt; &lt;持续秒数&gt; [开始时间]</div></div>',
+      onMount: ({ body }) => {
+        eId = body.querySelector('#fwId'); eDur = body.querySelector('#fwDur'); eStart = body.querySelector('#fwStart')
+      },
+      onOk: async () => {
+        const vId = (eId.value || '').trim(), vDur = (eDur.value || '').trim(), vStart = (eStart.value || '').trim()
+        if (!/^\d+$/.test(vId) || Number(vId) <= 0) { UI.invalid(eId, '请从列表里选一个烟花'); return false }
+        if (!/^\d+$/.test(vDur) || Number(vDur) <= 0) { UI.invalid(eDur, '持续秒数填正整数，例如 120'); return false }
+        if (vStart && !/^\d+$/.test(vStart)) { UI.invalid(eStart, '开始时间填 Unix 秒，或留空表示立即'); return false }
+        await runCmd('firework ' + Number(vId) + ' ' + Number(vDur) + (vStart ? ' ' + Number(vStart) : ''))
+        return true
+      }
+    })
+  }
+
+  async function askTime (cmd) {
+    const parts = String(cmd || '').trim().split(/\s+/).slice(1)
+    const sec = (parts[0] && /^\d+$/.test(parts[0])) ? parts[0] : '3600'
+    let eSec
+    await UI.modal({
+      title: '改一天内的时刻',
+      okText: '执行',
+      html: '<div class="ui-form"><label>往后调多少秒（1–86400）</label>' +
+        '<input class="field" id="tmSec" inputmode="numeric" value="' + sec + '">' +
+        '<div class="hint">例如 3600 = 往后 1 小时，86400 = 往后 1 天。</div></div>',
+      onMount: ({ body }) => { eSec = body.querySelector('#tmSec') },
+      onOk: async () => {
+        const v = (eSec.value || '').trim()
+        if (!/^\d+$/.test(v) || Number(v) < 1 || Number(v) > 86400) { UI.invalid(eSec, '秒数填 1–86400 的整数'); return false }
+        await runCmd('time ' + Number(v))
+        return true
+      }
+    })
+  }
+
+  async function handleQuick (btn, c) {
+    const scope = (btn && btn.closest('.subv')) || document
+    const raw = pickValue(scope)
+    const uidOk = /^\d+$/.test(raw)
+    const needUid = (c === 'give all' || c === 'give starter' || c === 'give tools' || c === 'give actions' || /^give\s+\d+\s+\d+$/.test(c))
+    if (needUid && !uidOk) {
+      UI.invalid(pickOf(scope) || (btn && btn.parentElement), '先选一个具体账号再发放')
+      return false
+    }
+    if (c === 'give all') return giveKind(Number(raw), 'resources')
+    if (c === 'give starter') {
+      return sendMailQuick(Number(raw), [[119, 10000], [122, 5000], [6039, 100000], [10, 2000], [1, 5000]], '新手礼包', '点数 / 积分 / 交子 / 体力 / 经验')
+    }
+    if (c === 'give tools') return giveKind(Number(raw), 'tools')
+    if (c === 'give actions') return unlockActions(Number(raw))
+    const gm = /^give\s+(\d+)\s+(\d+)$/.exec(c)
+    if (gm) return sendMailQuick(Number(raw), [[parseInt(gm[1], 10), parseInt(gm[2], 10)]], 'OSL 快捷发放', '')
+    if (/^firework(?:\s|$)/.test(c)) return askFirework(c)
+    if (/^time(?:\s|$)/.test(c)) return askTime(c)
+    return runCmd(c)
   }
 
   async function onDataCmd (btn) {
@@ -858,14 +920,21 @@ function syncById (rows) {
         const v = ((($('#clockIn') || {}).value) || '0').trim() || '0'
         return runCmd('clock ' + v)
       }
-      return runCmd(c)
+      return handleQuick(btn, c)
     })
   }
 
   function wire () {
+    window.__oslBindCmd = onDataCmd
     $$('[data-cmd]').forEach(onDataCmd)
 
     const on = (el, fn) => { if (el && !el.dataset.t2) { el.dataset.t2 = '1'; el.addEventListener('click', e => { e.preventDefault(); fn() }) } }
+    on($('#cmdGo'), () => { runCmd() })
+    const cmdIn = $('#cmdIn')
+    if (cmdIn && !cmdIn.dataset.t2) {
+      cmdIn.dataset.t2 = '1'
+      cmdIn.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); runCmd() } })
+    }
     on($('#clockBack'), async () => {
       const r = await call('gm_send', { cmd: 'clock 0' })
       const d = (r && r.data) || {}

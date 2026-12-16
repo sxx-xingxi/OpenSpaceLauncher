@@ -381,6 +381,7 @@
   .pickopt{display:flex;align-items:center;gap:8px;height:30px;padding:0 9px;border-radius:6px;font-size:12.5px;cursor:pointer}
   .pickopt span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pickopt i{font-style:normal;color:var(--mute);font-size:11.5px}
+  .pickopt .po{font-style:normal;color:#1f7f8c;background:#e4f4f7;border-radius:999px;padding:1px 6px;font-size:10.5px;flex:0 0 auto}
   .pickopt:hover{background:#eef8fa}
   .pickopt.on{background:#e4f4f7;color:#1f6f7c;font-weight:600}
   .blist{display:grid;gap:6px}
@@ -987,25 +988,20 @@
         <div class="subv" data-subv="cmd">
           <div class="card">
             <h4>指令发放</h4>
-            <div class="target">
-              发给
-              <div class="pick" data-pick="1000001"></div>
-            </div>
-
             <div class="console-line">
-              <input class="field" id="cmdIn" placeholder="clock 2026-08-20 ／ give all ／ time 3600 ／ kick 1000001">
+              <input class="field" id="cmdIn" placeholder="clock 2026-08-20 ／ give 1000001 102 10000 ／ time 3600 ／ save">
               <button class="btn primary" id="cmdGo">执行</button>
             </div>
             <div class="chips" id="cmdChips">
-              <button class="chip" data-cmd="give all">give all</button>
-              <button class="chip" data-cmd="give 102 10000">give 102 10000</button>
               <button class="chip" data-cmd="clock 2026-08-20">clock 2026-08-20</button>
               <button class="chip" data-cmd="clock 0">clock 0</button>
               <button class="chip" data-cmd="time 3600">time 3600</button>
+              <button class="chip" data-cmd="firework 10000 120">firework 10000 120</button>
               <button class="chip" data-cmd="save">save</button>
             </div>
             <div class="hint" style="margin-top:10px">
-              <code>give</code> 发东西　<code>clock</code> 换家园季节　<code>time</code> 改当天时刻　<code>kick</code> 踢下线　<code>save</code> 立刻落盘
+              <code>give &lt;玩家uid|all&gt; &lt;道具id|all&gt; [数量]</code>，例如 <code>give 1000001 102 10000</code>（直接入包需角色在线）<br>
+              <code>clock</code> 改游戏日期　<code>time &lt;秒&gt;</code> 改当天时刻　<code>firework &lt;烟花id&gt; [秒] [开始时间]</code>　<code>kick</code> 踢下线　<code>save</code> 立刻落盘
             </div>
           </div>
 
@@ -1058,7 +1054,7 @@
           <label class="hint">一句说明</label>
           <input class="field" id="qDesc" placeholder="例如 21 封邮件 / 10,123 件">
           <label class="hint">命令</label>
-          <input class="field" id="qCmd" placeholder="give all　（{uid} 换当前账号，{n} 换数量）">
+          <input class="field" id="qCmd" placeholder="例如 give 102 10000（发邮箱）或 firework 10000 120">
         </div>
         <div class="df">
           <button class="btn" id="qCancel">取消</button>
@@ -1375,27 +1371,80 @@
     }
   }));
 
-  // —— 目标账号：自绘下拉，四页联动
-  const PICK_ITEMS = Object.keys(ACCT).map(k => ({v:k, n:ACCT[k].user, u:k}))
-    .concat([{v:'online', n:'发给当前所有在线账号', u:''},
-             {v:'all',    n:'发给全部账号',       u:''}]);
-  function pickName(v){
-    const f = PICK_ITEMS.find(x => x.v === v);
-    return f ? f.n : '当前账号';
-  }
+  // —— 目标账号：账号列表 + 在线状态统一数据源，四页联动
+  let PICK_ITEMS = [];
+  let PICK_SIG = '';
   const picks = [...document.querySelectorAll('[data-pick]')];
+  const escPick = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function pickItem(v){ return PICK_ITEMS.find(x => x.v === String(v)); }
+  function pickName(v){ const f = pickItem(v); return f ? f.n : '请选择账号'; }
   function paintPick(el){
-    const v = el.dataset.v;
+    const v = String(el.dataset.pick || el.dataset.v || '');
+    const hit = pickItem(v);
+    const opts = PICK_ITEMS.length ? PICK_ITEMS.map(o =>
+      '<div class="pickopt' + (o.v === v ? ' on' : '') + '" data-v="' + escPick(o.v) + '">' +
+        '<span>' + escPick(o.n) + '</span>' +
+        (o.online ? '<em class="po">在线</em>' : '') +
+        (o.u ? '<i>' + escPick(o.u) + '</i>' : '') +
+      '</div>').join('') : '<div class="pickopt" data-v=""><span>还没有账号</span></div>';
     el.innerHTML =
-      '<button class="pickbtn" type="button"><span>' + pickName(v) + '</span>' +
-        (ACCT[v] ? '<i>' + v + '</i>' : '') + '<b>▾</b></button>' +
-      '<div class="pickpop">' + PICK_ITEMS.map(o =>
-        '<div class="pickopt' + (o.v === v ? ' on' : '') + '" data-v="' + o.v + '">' +
-          '<span>' + o.n + '</span>' + (o.u ? '<i>' + o.u + '</i>' : '') + '</div>').join('') + '</div>';
+      '<button class="pickbtn" type="button"><span>' + escPick(hit ? hit.n : '请选择账号') + '</span>' +
+        (hit && hit.u ? '<i>' + escPick(hit.u) + '</i>' : '') + '<b>▾</b></button>' +
+      '<div class="pickpop">' + opts + '</div>';
   }
-  function syncPick(v){ picks.forEach(el => { el.dataset.v = v; paintPick(el); }); }
+  function syncPick(v){
+    picks.forEach(el => { el.dataset.v = v; el.dataset.pick = v; paintPick(el); });
+  }
+  function pickFallback(){
+    let cur = '';
+    try { cur = localStorage.getItem('osl.uid') || ''; } catch (_) {}
+    const hit = PICK_ITEMS.find(x => x.v === String(cur) && !x.group) || PICK_ITEMS.find(x => !x.group);
+    return hit ? hit.v : '';
+  }
+  async function refreshPicks(force){
+    let accounts = [], online = null;
+    try {
+      const r = await window.osl.call('accounts', { limit: 200 });
+      if (r && r.ok && r.data && Array.isArray(r.data.list)) accounts = r.data.list;
+    } catch (_) {}
+    try {
+      const r = await window.osl.call('online');
+      if (r && r.ok && r.data) online = Array.isArray(r.data.list) ? r.data.list : [];
+    } catch (_) {}
+    const onSet = new Set((online || []).map(x => String(x.uid != null ? x.uid : (x.id != null ? x.id : ''))).filter(Boolean));
+    const seen = new Set();
+    const items = [];
+    for (const a of accounts) {
+      const uid = String(a.uid != null ? a.uid : '');
+      if (!uid || seen.has(uid)) continue;
+      seen.add(uid);
+      const nm = a.name || a.username || ('UID ' + uid);
+      items.push({ v: uid, n: nm, u: uid, online: online === null ? !!a.online : onSet.has(uid) });
+    }
+    if (online) for (const a of online) {
+      const uid = String(a.uid != null ? a.uid : (a.id != null ? a.id : ''));
+      if (!uid || seen.has(uid)) continue;
+      seen.add(uid);
+      items.push({ v: uid, n: a.name || a.username || ('UID ' + uid), u: uid, online: true });
+    }
+    items.push({ v: 'online', n: '发给当前所有在线账号', u: '', group: true });
+    items.push({ v: 'all', n: '发给全部账号', u: '', group: true });
+    const key = items.map(x => x.v + '|' + x.n + '|' + (x.online ? '1' : '0')).join('~') + '|' + (online === null ? '?' : '');
+    if (!force && key === PICK_SIG) return;
+    PICK_SIG = key;
+    PICK_ITEMS = items;
+    picks.forEach(el => {
+      let v = String(el.dataset.pick || el.dataset.v || '');
+      if (!v || !items.some(x => x.v === v)) v = pickFallback();
+      el.dataset.v = v; el.dataset.pick = v; paintPick(el);
+    });
+  }
+  function tgtLabel(){
+    const on = document.querySelector('.subv.on [data-pick]') || picks[0];
+    return pickName(on ? on.dataset.pick : 'online');
+  }
   picks.forEach(el => {
-    el.dataset.v = el.dataset.v || '1000001';
+    el.dataset.v = ''; el.dataset.pick = '';
     paintPick(el);
     el.addEventListener('click', e => {
       if (e.target.closest('.pickbtn')){
@@ -1406,14 +1455,17 @@
         return;
       }
       const o = e.target.closest('.pickopt');
-      if (o){ syncPick(o.dataset.v); el.classList.remove('on'); }
+      if (o && o.dataset.v){ syncPick(o.dataset.v); el.classList.remove('on'); e.stopPropagation(); }
     });
   });
   document.addEventListener('click', () => picks.forEach(el => el.classList.remove('on')));
-  function tgtLabel(){
-    const on = document.querySelector('.subv.on [data-pick]') || picks[0];
-    return pickName(on ? on.dataset.v : 'online');
-  }
+  window.__oslPick = {
+    refresh: function(){ return refreshPicks(true); },
+    value: function(root){ const p = (root || document).querySelector('.pick[data-pick]'); return p ? String(p.dataset.pick || '') : ''; },
+    items: function(){ return PICK_ITEMS.slice(); }
+  };
+  refreshPicks(true);
+  setInterval(() => { if (!document.hidden) refreshPicks(false); }, 3000);
 
   // —— 指令输出
   const cmdLog = document.getElementById('cmdLog');
@@ -1432,14 +1484,14 @@
 
   // —— 快捷按钮：先存内存，刷新回默认五行
   let QUICK = [
-    {name:'发全部资源', desc:'21 封 / 10,123 件', cmd:'give all'},
-    {name:'10000 星石', desc:'抽卡货币 · 102',   cmd:'give 102 10000'},
-    {name:'10000 菱石', desc:'时装货币 · 103',   cmd:'give 103 10000'},
-    {name:'新手礼包',   desc:'点数 / 积分 / 交子 / 体力 / 经验', cmd:'give starter'},
-    {name:'采集工具一套', desc:'鱼竿 / 捕虫网 / 斧 / 锤', cmd:'give tools'},
+    {name:'发全部资源', desc:'21 封 / 10,123 件 · 邮箱', cmd:'give all'},
+    {name:'10000 星石', desc:'抽卡货币 · 102 · 邮箱',   cmd:'give 102 10000'},
+    {name:'10000 菱石', desc:'时装货币 · 103 · 邮箱',   cmd:'give 103 10000'},
+    {name:'新手礼包',   desc:'点数 / 积分 / 交子 / 体力 / 经验 · 邮箱', cmd:'give starter'},
+    {name:'采集工具一套', desc:'鱼竿 / 捕虫网 / 斧 / 锤 · 需在线', cmd:'give tools'},
     {name:'解锁全部动作表情', desc:'动作 2010 · 表情 1940', cmd:'give actions'},
-    {name:'放烟花', desc:'烟火大会 01 · 120 秒', cmd:'firework 10000 120'},
-    {name:'改一天内的时刻', desc:'例：time 3600 = 往后 1 小时', cmd:'time 3600'}
+    {name:'放烟花', desc:'点击后填烟花 ID / 时长 / 开始时间', cmd:'firework 10000 120'},
+    {name:'改一天内的时刻', desc:'点击后填秒数（1–86400）', cmd:'time 3600'}
   ];
   const quickList = document.getElementById('quickList');
   function renderQuick(){
@@ -1503,7 +1555,7 @@
   function bindCmd(btn){
     if (!btn || btn.dataset.realBound) return
     btn.dataset.realBound = '1'
-    btn.addEventListener('click', () => { return }) // 真实逻辑在 adapter.js
+    if (typeof window.__oslBindCmd === 'function') window.__oslBindCmd(btn) // 真实逻辑在 adapter.js
     return
   }
   function _bindCmdOld(btn){

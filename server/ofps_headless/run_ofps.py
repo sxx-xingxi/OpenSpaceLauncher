@@ -542,9 +542,6 @@ def give_by_kind(uid, kind, mail_batch=500):
         db.save()
         return True, "已加 10000 星石（当前 %d）" % int(it.main_item.base_item.num), 10000
 
-    if target is None:
-        return False, "玩家不在线（先让这个账号进游戏）", 0
-
     chrs = {i["i_d"] for i in res["Character"]["character"]["datas"]}
     FASHION = {int(T.EBagItemTag_Head), int(T.EBagItemTag_Fashion),
                int(T.EBagItemTag_Umbrella), int(T.EBagItemTag_ShowWeapon),
@@ -598,6 +595,9 @@ def give_by_kind(uid, kind, mail_batch=500):
             logging.getLogger('gm_api').warning('resources mail failed, fallback to bag: %s', e)
             if target is None:
                 return False, "邮件发放失败且角色不在线，没法直接入包", 0
+
+    if target is None:
+        return False, "玩家不在线（先让这个账号进游戏）", 0
 
     # 其余直接入包
     for tmp in picked:
@@ -681,6 +681,84 @@ def unlock_actions(uid):
     return True, "已解锁 %d 个动作%s" % (len(ids), tail), len(ids)
 
 
+def _gm_validate(cmd):
+    """返回 (ok, 错误文案)。先校验，避免 /gm 对无效指令也回 ok:true。"""
+    parts = (cmd or "").split()
+    if not parts:
+        return False, "指令为空"
+    op = parts[0].lower()
+    if op == "give":
+        if len(parts) < 3:
+            return False, "用法：give <玩家uid|all> <道具id|all> [数量]"
+        if parts[2] != "all":
+            try:
+                iid = int(parts[2])
+            except Exception:
+                return False, "道具 id 必须是数字或 all"
+            try:
+                from utils.res_loader import res
+                ids = {int(x.get("i_d")) for x in (res["Item"]["item"]["datas"] or [])}
+            except Exception:
+                ids = set()
+            if ids and iid not in ids:
+                return False, "没有这个道具 id：%s" % iid
+        if len(parts) >= 4:
+            try:
+                num = int(parts[3])
+                if num < 1:
+                    raise ValueError()
+            except Exception:
+                return False, "数量必须是正整数"
+        from server.scene_data import get_session
+        sids = {str(getattr(s, "player_id", "")) for s in get_session()}
+        tgt = parts[1]
+        if tgt == "all":
+            if not sids:
+                return False, "没有在线角色，先把账号进游戏再发"
+        elif tgt not in sids:
+            return False, "账号 %s 不在线，先把账号进游戏再发" % tgt
+        return True, ""
+    if op == "clock":
+        if len(parts) != 2:
+            return False, "用法：clock YYYY-MM-DD 或 clock 0"
+        v = parts[1]
+        if v not in ("0", "now", "off"):
+            try:
+                import time
+                time.strptime(v[:10], "%Y-%m-%d")
+            except Exception:
+                return False, "日期格式应为 YYYY-MM-DD，例如 clock 2026-08-20"
+        return True, ""
+    if op == "time":
+        if len(parts) != 2:
+            return False, "用法：time <秒数>（1–86400）"
+        try:
+            sec = int(parts[1])
+            ok = 1 <= sec <= 86400
+        except Exception:
+            ok = False
+        if not ok:
+            return False, "秒数必须是 1–86400 的整数"
+        return True, ""
+    if op == "firework":
+        if not (2 <= len(parts) <= 4):
+            return False, "用法：firework <id> [持续秒数] [开始时间]"
+        try:
+            vals = [int(x) for x in parts[1:]]
+        except Exception:
+            return False, "烟花 id、时长、开始时间都必须是整数"
+        if vals[0] <= 0:
+            return False, "烟花 id 必须是正整数"
+        if len(vals) >= 2 and vals[1] <= 0:
+            return False, "持续秒数必须是正整数"
+        if len(vals) >= 3 and vals[2] < 0:
+            return False, "开始时间必须是非负整数（Unix 秒）"
+        return True, ""
+    if op in ("tp", "tpd", "kick", "link", "players", "save"):
+        return True, ""
+    return False, "未知指令：%s" % parts[0]
+
+
 def _start_gm_api(port=21001):
 
     import json
@@ -762,6 +840,12 @@ def _start_gm_api(port=21001):
                 if not cmd:
 
                     return self._send(400, {'ok': False, 'error': 'empty cmd'})
+
+                vok, verr = _gm_validate(cmd)
+
+                if not vok:
+
+                    return self._send(400, {'ok': False, 'error': verr, 'cmd': cmd})
 
                 import utils.cmd_exec as ce
 

@@ -361,7 +361,7 @@ def _fav_ids():
 def cmd_online_kick(a):
     """把在线角色踢下线（服务端 GM: kick <player_id|all>）。"""
     if not core.port_open(GM):
-        return {'ok': False, 'error': '服务端未启动（GM %d 不通）' % GM}
+        return {'ok': False, 'error': '服务端没有运行，先回启动页点「启动游戏」再试'}
     uid = a.get('uid')
     if str(uid).lower() == 'all':
         target = 'all'
@@ -381,7 +381,7 @@ def cmd_online_kick(a):
 
 def cmd_online(a):
     if not core.port_open(GM):
-        return {'ok': False, 'error': '服务端未启动（GM %d 不通）' % GM}
+        return {'ok': False, 'error': '服务端没有运行，先回启动页点「启动游戏」再试'}
     try:
         with urllib.request.urlopen('http://127.0.0.1:%d/online' % GM, timeout=5) as r:
             d = json.loads(r.read().decode('utf-8', 'replace'))
@@ -719,7 +719,7 @@ def cmd_give(a):
     if not uid or not items:
         return {'ok': False, 'error': '参数不全：需要 uid 与 items'}
     if not core.port_open(GM):
-        return {'ok': False, 'error': '服务端未启动（GM %d 不通）' % GM}
+        return {'ok': False, 'error': '服务端没有运行，先回启动页点「启动游戏」再试'}
     try:
         if mode == 'mail':
             r = _post('/mail', {'player': uid, 'items': items,
@@ -737,7 +737,7 @@ def cmd_give(a):
 
 def cmd_gm(a):
     if not core.port_open(GM):
-        return {'ok': False, 'error': '服务端未启动（GM %d 不通）' % GM}
+        return {'ok': False, 'error': '服务端没有运行，先回启动页点「启动游戏」再试'}
     try:
         return {'ok': True, 'reply': _gm_post('/gm', a or {})}
     except Exception as e:
@@ -789,12 +789,56 @@ def _post(path, body, timeout=15):
         return json.loads(r.read().decode('utf-8', 'replace'))
 
 
+def _http_json(path, body, timeout=15):
+    """POST 并返回 (HTTP 状态码, JSON)。HTTP 4xx/5xx 也读回服务端的错误 JSON，不抛异常。"""
+    data = json.dumps(body).encode('utf-8')
+    req = urllib.request.Request('http://127.0.0.1:%d%s' % (GM, path), data=data,
+                                 headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            code = getattr(r, 'status', 200)
+            raw = r.read().decode('utf-8', 'replace')
+    except urllib.error.HTTPError as e:
+        code = e.code
+        raw = e.read().decode('utf-8', 'replace')
+    except urllib.error.URLError as e:
+        reason = getattr(e, 'reason', e)
+        msg = str(reason)
+        low = msg.lower()
+        if isinstance(reason, ConnectionRefusedError) or '10061' in msg or 'connection refused' in low or '积极拒绝' in msg:
+            return 0, {'ok': False, 'error': '服务端没有运行，先回启动页点「启动游戏」再试'}
+        if isinstance(reason, TimeoutError) or 'timed out' in low or 'timeout' in low:
+            return 0, {'ok': False, 'error': '服务端没有响应，稍等一下再试'}
+        return 0, {'ok': False, 'error': '连接服务端失败：%s' % msg[:80]}
+    except Exception as e:
+        return 0, {'ok': False, 'error': str(e) or repr(e)}
+    try:
+        obj = json.loads(raw) if raw else {}
+    except Exception:
+        obj = {'ok': False, 'error': raw[:300]}
+    if not isinstance(obj, dict):
+        obj = {'ok': False, 'error': '服务端返回格式不对'}
+    return code, obj
+
+
 def cmd_give(a):
     """发放道具。
+    kind        → POST /give {uid, kind}（resources 走邮箱，tools/actions 等直接入包）
     mode='bag'  → 逐件 POST /gm {"cmd":"give <uid> <id> <num>"}，直接进背包
     mode='mail' → POST /mail {player, items, title, days}，进邮箱等领取
     入参 items 支持 [[id,num],...] 或 [{"id":x,"num":y},...]"""
     uid = int(a.get('uid') or 0)
+    kind = (a.get('kind') or '').strip()
+    if not uid:
+        return {'ok': False, 'error': '先选一个具体账号'}
+    if not core.port_open(GM):
+        return {'ok': False, 'error': '服务端没有运行，先回启动页点「启动游戏」再试'}
+    if kind:
+        code, r = _http_json('/give', {'uid': uid, 'kind': kind})
+        if code == 200 and r.get('ok'):
+            return {'ok': True, 'mode': 'kind', 'kind': kind, 'count': r.get('count', 0),
+                    'message': r.get('msg', ''), 'reply': r}
+        return {'ok': False, 'error': r.get('error') or r.get('msg') or '发放失败', 'reply': r}
     mode = (a.get('mode') or 'bag').lower()
     raw = a.get('items') or []
     items = []
@@ -808,30 +852,51 @@ def cmd_give(a):
             continue
     if not uid or not items:
         return {'ok': False, 'error': '参数不全：需要 uid 与 items'}
-    if not core.port_open(GM):
-        return {'ok': False, 'error': '服务端未启动（GM %d 不通）' % GM}
     try:
         if mode == 'mail':
-            r = _post('/mail', {'player': uid, 'items': items,
-                                'title': a.get('title') or 'OSL 发放',
-                                'content': a.get('content') or '',
-                                'days': int(a.get('days') or 30)})
-            return {'ok': True, 'mode': 'mail', 'count': len(items), 'reply': r}
+            code, r = _http_json('/mail', {'player': uid, 'items': items,
+                                           'title': a.get('title') or 'OSL 发放',
+                                           'content': a.get('content') or '',
+                                           'days': int(a.get('days') or 30)})
+            if code == 200 and r.get('ok'):
+                return {'ok': True, 'mode': 'mail', 'count': len(items),
+                        'message': r.get('msg', ''), 'reply': r}
+            return {'ok': False, 'error': r.get('error') or '邮件发放失败', 'reply': r}
         outs = []
         for iid, num in items:
-            outs.append(_post('/gm', {'cmd': 'give %d %d %d' % (uid, iid, num)}))
-        return {'ok': True, 'mode': 'bag', 'count': len(items), 'reply': outs}
+            code, r = _http_json('/gm', {'cmd': 'give %d %d %d' % (uid, iid, num)})
+            if not (code == 200 and r.get('ok')):
+                return {'ok': False, 'error': r.get('error') or ('道具 %s 发放失败' % iid), 'reply': r}
+            outs.append(r)
+        return {'ok': True, 'mode': 'bag', 'count': len(items),
+                'message': '已发放 %d 种道具' % len(items), 'reply': outs}
     except Exception as e:
         return {'ok': False, 'error': repr(e)}
 
 
 def cmd_gm(a):
     if not core.port_open(GM):
-        return {'ok': False, 'error': '服务端未启动（GM %d 不通）' % GM}
-    try:
-        return {'ok': True, 'reply': _gm_post('/gm', a or {})}
-    except Exception as e:
-        return {'ok': False, 'error': repr(e)}
+        return {'ok': False, 'error': '服务端没有运行，先回启动页点「启动游戏」再试'}
+    cmd = str((a or {}).get('cmd') or '').strip()
+    if not cmd:
+        return {'ok': False, 'error': '指令为空'}
+    code, r = _http_json('/gm', {'cmd': cmd})
+    if code == 200 and r.get('ok'):
+        return {'ok': True, 'reply': r}
+    return {'ok': False, 'error': r.get('error') or '指令没有执行', 'reply': r}
+
+
+def cmd_unlock_actions(a):
+    uid = int(a.get('uid') or 0)
+    if not uid:
+        return {'ok': False, 'error': '先选一个具体账号'}
+    if not core.port_open(GM):
+        return {'ok': False, 'error': '服务端没有运行，先回启动页点「启动游戏」再试'}
+    code, r = _http_json('/unlock_actions', {'uid': uid})
+    if code == 200 and r.get('ok'):
+        return {'ok': True, 'count': r.get('count', 0),
+                'message': r.get('msg', ''), 'reply': r}
+    return {'ok': False, 'error': r.get('error') or r.get('msg') or '解锁失败', 'reply': r}
 
 # ---------------------------------------------------------------- 启停编排（osl_ops）
 def cmd_server_start(a):
@@ -1078,6 +1143,7 @@ def cmd_avatar_get(a):
 
 COMMANDS = {
     'give': cmd_give,
+    'unlock_actions': cmd_unlock_actions,
     'avatar_save': cmd_avatar_save, 'avatar_get': cmd_avatar_get,
     'gm': cmd_gm,'ping': cmd_ping, 'meta': cmd_meta,
             'status': cmd_status, 'accounts': cmd_accounts, 'probe': cmd_probe, 'items': cmd_items, 'fav': cmd_fav,

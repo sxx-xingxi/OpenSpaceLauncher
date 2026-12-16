@@ -57,6 +57,8 @@ def _gm(path, payload, timeout=60):
                 data['error'] = '服务端返回 HTTP %d' % e.code
             return data
         return {'ok': False, 'error': '服务端返回 HTTP %d' % e.code}
+    except (urllib.error.URLError, OSError, TimeoutError) as e:
+        return _gm_friendly(e, '连接服务端')
     try:
         return json.loads(txt)
     except Exception:
@@ -79,8 +81,11 @@ def _gm_friendly(exc, action):
 
 def _gm_get(path, timeout=20):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open('http://127.0.0.1:%d%s' % (GM_PORT, path), timeout=timeout) as r:
-        return json.loads(r.read().decode('utf-8', 'ignore'))
+    try:
+        with opener.open('http://127.0.0.1:%d%s' % (GM_PORT, path), timeout=timeout) as r:
+            return json.loads(r.read().decode('utf-8', 'ignore'))
+    except (urllib.error.URLError, OSError, TimeoutError) as e:
+        return _gm_friendly(e, '连接服务端')
 
 
 def _t2_mail_send(a):
@@ -96,8 +101,11 @@ def _t2_mail_send(a):
                'content': a.get('content') or '',
                'days': int(a.get('days') or 30)}
     res = _gm('/mail', payload)
-    n = res.get('sent') if isinstance(res, dict) else None
-    return {'ok': True, 'sent': n, 'raw': res}
+    if not isinstance(res, dict):
+        return {'ok': False, 'error': '服务端返回格式不对', 'raw': res}
+    if not res.get('ok'):
+        return {'ok': False, 'error': res.get('error') or '邮件没有发出', 'raw': res}
+    return {'ok': True, 'sent': res.get('sent'), 'raw': res}
 
 
 def _t2_gm_send(a):
@@ -105,7 +113,11 @@ def _t2_gm_send(a):
     if not cmd:
         return {'ok': False, 'error': '指令为空'}
     res = _gm('/gm', {'cmd': cmd}, timeout=30)
-    return {'ok': True, 'raw': res}
+    if not isinstance(res, dict):
+        return {'ok': False, 'error': '服务端返回格式不对', 'raw': res}
+    if res.get('ok'):
+        return {'ok': True, 'raw': res}
+    return {'ok': False, 'error': res.get('error') or '指令没有执行', 'raw': res}
 
 
 def _backup_dir():
@@ -524,7 +536,10 @@ def _t2_accounts_password(a):
 
 
 def _t2_accounts_list(a):
-    return {'ok': True, 'list': _gm_get('/accounts')}
+    res = _gm_get('/accounts')
+    if isinstance(res, dict) and not res.get('ok', True):
+        return {'ok': False, 'error': res.get('error') or '账号列表读取失败'}
+    return {'ok': True, 'list': res if isinstance(res, list) else []}
 
 
 def _db_path():
