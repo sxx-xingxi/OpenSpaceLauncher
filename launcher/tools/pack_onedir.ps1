@@ -13,7 +13,7 @@ try {
   $src = Join-Path $here 'build\out\win-unpacked'
   if (-not (Test-Path (Join-Path $src 'OSL.exe'))) { throw "找不到 $src\OSL.exe" }
 
-  $ver = (Select-String -Path package.json -Pattern '"version"\s*:\s*"([^"]+)"').Matches[0].Groups[1].Value
+  $ver = (Select-String -Path package.json -Pattern '"releaseVersion"\s*:\s*"([^"]+)"').Matches[0].Groups[1].Value
   $pkgName = "OSL-$ver"
   $pkg = Join-Path $here "build\pkg\$pkgName"
   Write-Host "[2/5] 组装 $pkg ..."
@@ -64,9 +64,9 @@ try {
   if (-not (Test-Path $change)) { throw "缺少 $change" }
   Copy-Item $change (Join-Path $pkg "更新日志-$ver.txt") -Force
   & (Join-Path $here 'tools\build_stub.ps1') 2>&1 | Out-Host
-  $stub = Join-Path $here 'tools\OpenSpaceLauncher.exe'
+  $stub = Join-Path $here 'tools\OSL.exe'
   if (-not (Test-Path $stub)) { throw "缺少 $stub，tools\build_stub.ps1 没跑成功" }
-  $outerName = 'OpenSpace Launcher 开放空间.exe'
+  $outerName = 'OSL.exe'
   Copy-Item $stub (Join-Path $pkg $outerName) -Force
   $outer = Get-Item (Join-Path $pkg $outerName)
   Write-Host ("  外层 exe {0}  {1:N0} 字节" -f $outer.Name, $outer.Length)

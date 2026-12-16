@@ -308,7 +308,7 @@ def _t2_backup_restore(a):
 
 
 def _diag_outer():
-    r"""诊断包放哪儿：打包版直接放最外层（和「OpenSpace Launcher 开放空间.exe」同级），开发态仍放 04_数据\诊断包。"""
+    r"""诊断包放哪儿：打包版直接放最外层（和 OSL.exe 同级），开发态仍放 04_数据\诊断包。"""
     if core.PATHS.get('layout') == 'flat':
         return core.PATHS['diagDir']
     if getattr(sys, 'frozen', False):

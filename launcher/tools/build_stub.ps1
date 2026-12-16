@@ -16,8 +16,8 @@ using System.Reflection;
 [assembly: AssemblyFileVersion("$ver.0")]
 "@
   Set-Content -Path $asminfo -Value $asm -Encoding UTF8
-  & $csc /nologo /target:winexe /optimize+ "/win32icon:$ico" "/out:tools\OpenSpaceLauncher.exe" 'tools\launcher_stub.cs' $asminfo | Out-Host
+  & $csc /nologo /target:winexe /optimize+ "/win32icon:$ico" "/out:tools\OSL.exe" 'tools\launcher_stub.cs' $asminfo | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "编译失败 exit=$LASTEXITCODE" }
-  Get-Item 'tools\OpenSpaceLauncher.exe' | ForEach-Object { Write-Host ("[OK] {0}  {1:N0} 字节  v{2}" -f $_.Name, $_.Length, $ver) }
+  Get-Item 'tools\OSL.exe' | ForEach-Object { Write-Host ("[OK] {0}  {1:N0} 字节  v{2}" -f $_.Name, $_.Length, $ver) }
 }
 finally { Pop-Location }

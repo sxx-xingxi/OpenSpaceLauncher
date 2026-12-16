@@ -2887,10 +2887,15 @@ function syncById (rows) {
     if (n >= 1024) return Math.round(n / 1024) + ' KB'
     return n + ' B'
   }
+  function trimVer (v) {
+    const s = String(v || '').replace(/^v/i, '')
+    const m = s.match(/^(\d+)\.(\d+)\.0$/)
+    return (m && Number(m[2]) !== 0) ? (m[1] + '.' + m[2]) : s
+  }
 
   function updRender (r) {
     const latest = $('#updLatest'), pack = $('#updPack'), note = $('#updResult'), cur = $('#updCurrent')
-    if (cur && r && r.current) cur.textContent = 'v' + String(r.current).replace(/^v/i, '')
+    if (cur && r && r.current) cur.textContent = 'v' + trimVer(r.current)
     if (!r || !r.ok) {
       if (latest) latest.textContent = '—'
       if (pack) pack.textContent = '—'
@@ -2901,7 +2906,7 @@ function syncById (rows) {
       }
       return
     }
-    const ver = 'v' + String(r.latest).replace(/^v/i, '')
+    const ver = 'v' + trimVer(r.latest)
     if (latest) latest.textContent = ver + (r.published ? ' · ' + r.published : '')
     if (!r.hasUpdate) {
       if (pack) pack.textContent = '不需要下载'
@@ -2922,7 +2927,7 @@ function syncById (rows) {
     const b = $('#btnApplyUpdate')
     if (b) {
       b.style.display = ''
-      b.textContent = updPending && updPending.latest ? '安装更新 v' + String(updPending.latest).replace(/^v/i, '') : '安装更新'
+    b.textContent = updPending && updPending.latest ? '安装更新 v' + trimVer(updPending.latest) : '安装更新'
     }
     const note = $('#updResult')
     if (note && updPending) {
@@ -3063,7 +3068,7 @@ function syncById (rows) {
     if (!r.hasUpdate) {
       return UI.modal({
         title: '已是最新版本',
-        message: '当前 v' + String(r.current || '').replace(/^v/i, '') + ' 已经是最新版本。',
+      message: '当前 v' + trimVer(r.current || '') + ' 已经是最新版本。',
         okText: '确定',
         cancelText: false
       })
@@ -3072,12 +3077,12 @@ function syncById (rows) {
     const kind = r.pick === 'patch' ? '小更新' : '完整包'
     const notes = String(r.notes || '').trim()
     const html = '<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">'
-      + '<b style="font-size:20px;line-height:26px;color:#1f2d36">v' + escH(String(r.latest || '').replace(/^v/i, '')) + '</b>'
+        + '<b style="font-size:20px;line-height:26px;color:#1f2d36">v' + escH(trimVer(r.latest || '')) + '</b>'
       + (r.published ? '<span style="font-size:12px;color:#94a3ad">' + escH(r.published) + '</span>' : '')
       + '<span style="margin-left:auto;font-size:11px;line-height:18px;color:#2f7f8f;background:#eef8fa;border:1px solid #d8edf1;padding:1px 8px;border-radius:10px">'
       + kind + ' ' + fmtSize(p && p.size) + '</span></div>'
       + '<div class="ui-dlist" style="margin-top:10px">'
-      + '<div class="ui-drow"><span>当前版本</span><b>v' + escH(String(r.current || '').replace(/^v/i, '')) + '</b></div>'
+        + '<div class="ui-drow"><span>当前版本</span><b>v' + escH(trimVer(r.current || '')) + '</b></div>'
       + (r.published ? '<div class="ui-drow"><span>发布日期</span><b>' + escH(r.published) + '</b></div>' : '')
       + '</div>'
       + (notes ? '<div style="margin-top:10px;white-space:pre-line;line-height:20px">' + escH(notes) + '</div>' : '')
@@ -3176,7 +3181,7 @@ function syncById (rows) {
     const srv = $('#aboutSrv')
     const uc = $('#updCurrent')
     if (uc) {
-      const m = (($('#aboutVer') || {}).textContent || '').match(/\d+\.\d+\.\d+/)
+      const m = (($('#aboutVer') || {}).textContent || '').match(/\d+\.\d+(?:\.\d+)?/)
       if (m) uc.textContent = 'v' + m[0]
     }
     if (srv) {

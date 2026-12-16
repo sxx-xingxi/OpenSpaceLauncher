@@ -12,9 +12,9 @@ const MAX_REDIRECTS = 3
 
 function parseVersion (v) {
   if (typeof v !== 'string') return null
-  const m = v.trim().match(/^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/i)
+  const m = v.trim().match(/^v?(\d+)\.(\d+)(?:\.(\d+))?(?:[-+].*)?$/i)
   if (!m) return null
-  return [Number(m[1]), Number(m[2]), Number(m[3])]
+  return [Number(m[1]), Number(m[2]), Number(m[3] || 0)]
 }
 
 function compareVersions (a, b) {

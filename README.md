@@ -1,4 +1,4 @@
-# OSL — 开放空间单机化启动器
+# OSL — 开放空间单机 / 自建联机启动器
 
 <img src="docs/images/logo.png" width="92" align="right" alt="OSL 图标">
 
@@ -40,18 +40,18 @@
 | 启动页 | 账号管理 |
 | --- | --- |
 | ![启动页](docs/images/home.png) | ![账号管理](docs/images/accounts.png) |
-| 服务端 / 加速代理 / 游戏三张状态卡、当前账号与游戏日期 | 多账号、模板建号、存档导出 / 导入与备份 |
+| 服务端 / 加速代理 / 游戏客户端三张状态卡、当前账号与游戏日期 | 多账号、模板建号、存档导出 / 导入与备份 |
 
 | 控制台 · 快捷发放 | 控制台 · 道具列表 |
 | --- | --- |
 | ![控制台快捷发放](docs/images/console.png) | ![控制台道具列表](docs/images/items.png) |
-| 改游戏日期、一键发放预设资源（需角色在线） | 11,000+ 道具的搜索、分类与批量发放 |
+| 改游戏日期、按账号发放预设资源（邮件离线可发，工具需在线） | 11,000+ 道具的搜索、分类与批量发放 |
 
 <p align="center">
   <img src="docs/images/help.png" width="86%" alt="内置使用手册">
 </p>
 
-> 截图里的示例账号、uid、道具与存档数据均为演示用途；实际数据都保存在你自己的电脑上。
+> 界面截图以 1.0 版本为准（后续 1.x 沿用同一套界面）；截图里的示例账号、uid、道具与存档数据均为演示用途，实际数据都保存在你自己的电脑上。
 
 ## 仓库内容
 
@@ -93,16 +93,16 @@
 
 不想自己搭环境，直接下载发行版即可：不需要安装 Python / Node.js，也不用自己编译。
 
-1. 打开 [Releases](https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/latest)，下载当前版本 **v1.0.0** 的完整包 **`OSL-1.0.0.zip`**（约 236 MB）。国内网络访问慢时，可使用镜像：
-   - [gh-proxy 镜像](https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.0.0/OSL-1.0.0.zip)
-   - [ghfast 镜像](https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.0.0/OSL-1.0.0.zip)
+1. 打开 [Releases](https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/latest)，下载当前版本 **v1.1** 的完整包 **`OSL-1.1.zip`**（约 236 MB）。国内网络访问慢时，可使用镜像：
+   - [gh-proxy 镜像](https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip)
+   - [ghfast 镜像](https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip)
 2. 解压到任意目录，保持 `OSL.exe`、`OSL/`、`存档/`、`日志/` 的相对位置不变。
 3. 双击 `OSL.exe` 启动。首次使用请在「设置 → 常规 → 客户端路径」里选择游戏目录中的 `launcher.exe`，或点「自动检测」。
 4. 首次启动后，账号与存档在 `存档/`，日志在 `日志/`；升级、换电脑时记得把这两个目录一起备份。
 
-> Release 里同时提供 `OSL-1.0.0-update.zip`，那是给 0.6.3 手动更新用的小更新包；第一次使用请下载完整包 `OSL-1.0.0.zip`。发行版不包含游戏客户端，需要你自备一份官方 TapTap 版客户端。
+> Release 里同时提供 `OSL-1.1-update.zip`，那是给 1.0.0 手动更新用的小更新包；第一次使用请下载完整包 `OSL-1.1.zip`。1.0.0 用户也可以直接让启动器自动更新到 v1.1。发行版不包含游戏客户端，需要你自备一份官方 TapTap 版客户端。
 >
-> **版本安排**：0.6.x 发行版仍留在旧仓库 `OpenSpaceLauncher-updates`；从 v1.0.0 起，发行包、更新清单和源码统一在本仓库发布。旧仓库的 `version.json` 已指向 v1.0.0，0.6.x 客户端可继续通过旧仓库收到升级，升级后会自动改用本仓库更新源。
+> **版本安排**：0.6.x 发行版仍留在旧仓库 `OpenSpaceLauncher-updates`；从 v1.0.0 起，发行包、更新清单和源码统一在本仓库发布。旧仓库的 `version.json` 指向 v1.0.0，0.6.x 客户端升级到 1.0.0 后会自动改用本仓库更新源；1.0.0 及之后的版本号采用 1.x，发行版名称统一为 OSL。
 
 想改代码、自己打包，或者排查构建问题，继续看下一节[从源码构建（Windows）](#从源码构建windows)。
 
