@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('osl', {
     return () => ipcRenderer.removeListener('osl:status', h)
   },
   pickExe: () => ipcRenderer.invoke('osl:pickExe'),
-  pickZip: () => ipcRenderer.invoke('osl:pickZip'),
+  pickZip: (kind) => ipcRenderer.invoke('osl:pickZip', kind),
   openHelp: (anchor) => ipcRenderer.invoke('osl:openHelp', anchor),
   checkUpdate: () => ipcRenderer.invoke('osl:checkUpdate'),
   downloadUpdate: (payload) => ipcRenderer.invoke('osl:downloadUpdate', payload),

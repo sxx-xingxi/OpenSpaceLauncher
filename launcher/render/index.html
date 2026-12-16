@@ -397,6 +397,13 @@
   .bkacts{display:flex;gap:6px;justify-content:flex-end}
   .bkacts .btn{height:24px;padding:0 9px;font-size:12px}
   .bkacts .btn.danger{color:#c04b4b;border-color:#efcaca;background:#fff6f6}
+  .setup-steps{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:9px}
+  .setup-steps li{display:flex;gap:10px;align-items:flex-start}
+  .setup-steps .snum{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:#e4f4f7;color:#1f6f7c;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+  .setup-steps .sbody{flex:1;min-width:0;font-size:13px;line-height:1.55;color:var(--ink-2)}
+  .setup-steps .sbody b{color:var(--ink)}
+  .setup-steps .sbody .acts{margin-top:7px}
+  .od{margin-top:8px;padding-top:2px;border-top:1px dashed var(--line)}
   .qrow .qact{display:flex;gap:6px;opacity:0;transition:.14s}
   .qrow:hover .qact{opacity:1}
   .qrow .qact .btn{height:24px;padding:0 9px;font-size:12px}
@@ -803,6 +810,15 @@
           <div class="stat" data-tip="游戏客户端进程；gate 11033 通说明本地服务端已就绪，可以点「启动游戏」"><span><i id="stGmDot"></i>游戏客户端</span><div class="brow"><b style="color:var(--ink-3)" id="stGm">未启动</b><span class="hint" id="stGmHint">—</span></div></div>
         </div>
 
+        <div class="card" id="setupCard" style="display:none;margin-top:12px">
+          <h4>首次准备<span class="hint" id="setupState">还没有设置客户端</span></h4>
+          <ol class="setup-steps">
+            <li><span class="snum">1</span><div class="sbody"><b>选择客户端</b><div class="hint">选游戏目录里的 launcher.exe，不要选 OSL.exe。</div><div class="acts"><button class="btn primary" id="setupPick">选择 launcher.exe</button><button class="btn" id="setupAuto">自动检测</button></div></div></li>
+            <li><span class="snum">2</span><div class="sbody"><b>启动本地服务</b><div class="hint">点左下角「启动游戏」，服务端、加速代理和游戏会依次启动。</div></div></li>
+            <li><span class="snum">3</span><div class="sbody"><b>开始游戏</b><div class="hint">第一次进游戏会自动建号；已有账号可在「账号」页管理。</div></div></li>
+          </ol>
+        </div>
+
         <div class="card" style="margin-top:12px">
           <h4>游戏日期</h4>
           <div class="brow"><div class="bigdate" data-tip="游戏内看到的日期由这里决定；往前调会导致聊天提示速度过快，重登即可">—</div><span class="hint" id="clockSeason">未设置</span></div>
@@ -1017,8 +1033,11 @@
             <div class="acts" style="margin-bottom:10px">
               <button class="btn primary" id="btnBackupNow">立即备份</button>
               <button class="btn" id="btnBackupOpen">打开目录</button>
+              <button class="btn" id="btnSaveExport">导出整份存档</button>
+              <button class="btn" id="btnSaveImport">导入整份存档</button>
             </div>
             <div class="blist" id="bakList"></div>
+            <div class="hint" style="margin-top:10px">「整份存档」会把 player.db、头像、模板和配置打成一个 zip；导入前会自动备份当前整份存档，服务端需先停止。</div>
             <div class="hint" style="margin-top:10px">回档会用这份覆盖当前 player.db，旧库自动存成 .before-restore；备份前会先让服务端落一次盘。</div>
             <div class="hint">自动快照每 30 分钟检查一次，停止游戏时再检查一次；有变化才存，保留最近 10 份。可在「设置 → 常规」关闭自动备份。</div>
           </div>

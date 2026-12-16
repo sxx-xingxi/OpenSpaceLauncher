@@ -538,12 +538,13 @@ ipcMain.handle('osl:pickExe', async (e) => {
 })
 
 // 账号存档选择：导入用的 zip。返回空字符串表示用户取消。
-ipcMain.handle('osl:pickZip', async (e) => {
+ipcMain.handle('osl:pickZip', async (e, kind) => {
   const w = BrowserWindow.fromWebContents(e.sender)
+  const isSave = kind === 'save'
   const r = await dialog.showOpenDialog(w || mainWin, {
-    title: '选账号存档',
+    title: isSave ? '选整份存档备份' : '选账号存档',
     properties: ['openFile'],
-    filters: [{ name: '账号存档', extensions: ['zip'] }]
+    filters: [isSave ? { name: '整份存档备份', extensions: ['zip'] } : { name: '账号存档', extensions: ['zip'] }]
   })
   if (r.canceled || !r.filePaths || !r.filePaths.length) return ''
   return r.filePaths[0]

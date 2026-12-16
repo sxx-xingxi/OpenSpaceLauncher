@@ -1065,12 +1065,39 @@ function syncById (rows) {
         <dt>显示名</dt><dd>${esc(a.name || '')}</dd>
         <dt>等级 / 角色</dt><dd>${a.level || 0} 级 · ${a.chars || 0} 个探索员</dd>
       </dl>
+      <div class="od" data-od="${a.uid}"><div class="hint" style="padding:2px 0">正在读取离线详情…</div></div>
       <div class="acts" style="margin-top:8px">
         <button class="btn" data-a="edit" style="white-space:nowrap">编辑</button>
         <button class="btn" data-a="export" style="white-space:nowrap">导出存档…</button>
         <button class="btn" data-a="import" style="white-space:nowrap">导入存档…</button>
         <button class="btn danger" data-a="del" style="white-space:nowrap">删除账号</button>
       </div>`
+  }
+
+  function hydrateOffline () {
+    document.querySelectorAll('#accList .acct.open .od[data-od]').forEach(host => {
+      if (host.dataset.loading) return
+      const uid = parseInt(host.dataset.od, 10)
+      if (!uid) return
+      host.dataset.loading = '1'
+      const put = (html) => { if (host.isConnected) host.innerHTML = html }
+      put('<div class="hint" style="padding:2px 0">正在读取离线详情…</div>')
+      call('account_detail', { uid }).then(r => {
+        const d = (r && r.data) || {}
+        if (!d.ok) { put('<div class="hint">离线详情读不出来：' + esc(d.error || '') + '</div>'); return }
+        const chars = (d.characters || []).map(x => '<span style="white-space:nowrap">' + esc(x.name) + ' ' + (x.level || 0) + ' 级' + (x.star ? ' · ' + x.star + ' 星' : '') + '</span>').join('　')
+        const cur = (d.currencies || []).map(x => '<span style="white-space:nowrap">' + esc(x.name) + ' ' + Number(x.count || 0).toLocaleString('en-US') + '</span>').join('　')
+        const top = (d.topItems || []).map(x => '<span style="white-space:nowrap">' + esc(x.name) + ' ×' + Number(x.count || 0).toLocaleString('en-US') + '</span>').join('　')
+        const more = (d.chars || 0) > (d.characters || []).length ? '　等 ' + d.chars + ' 个' : ''
+        put('<dl class="kv">' +
+          '<dt>角色</dt><dd>' + (chars || '暂无') + more + '</dd>' +
+          '<dt>货币</dt><dd>' + (cur || '暂无') + '</dd>' +
+          '<dt>库存</dt><dd>' + (d.itemKinds || 0) + ' 种 / ' + Number(d.totalItems || 0).toLocaleString('en-US') + ' 件' +
+          (d.equipCount ? ' · 装备 ' + d.equipCount : '') + (d.mailCount ? ' · 邮件 ' + d.mailCount : '') + '</dd>' +
+          (top ? '<dt>主要道具</dt><dd>' + top + '</dd>' : '') +
+          '</dl>')
+      }).catch(e => { put('<div class="hint">离线详情读不出来：' + esc((e && e.message) || '') + '</div>') })
+    })
   }
 
   const ACC_STARTER_ITEMS = [[119, 10000], [122, 5000], [6039, 100000], [10, 2000], [1, 5000]]
@@ -1471,6 +1498,7 @@ function syncById (rows) {
     }
     el.classList.add('open')
     bindDetail(el, a)
+    hydrateOffline()
   }
 
   function bindList () {
@@ -1498,6 +1526,7 @@ function syncById (rows) {
     if (btn && !btn.dataset.t2) { btn.dataset.t2 = '1'; btn.addEventListener('click', e => { e.preventDefault(); newForm() }) }
     if (!$('#accList') || !$('#accList').children.length) refresh().then(bindList)
     else bindList()
+    hydrateOffline()
   }
 
   // 页面加载即暴露给模板页（之前只在 newForm 首次被调用时才赋值，模板页点「用它建号」会 ReferenceError）
@@ -1551,11 +1580,68 @@ function syncById (rows) {
   }
   window.__oslBackupRefresh = refresh
 
+  async function exportSave () {
+    const tp = toast('正在打包整份存档…', { type: 'info', duration: 0 })
+    try {
+      const r = await call('save_export', {})
+      const d = (r && r.data) || {}
+      tp.close()
+      if (!d.ok) { UI.fail(d.error, { fallback: '导出没成功，先确认 player.db 存在。' }); return }
+      toast('整份存档已导出', { type: 'ok', detail: d.file || '' })
+      refresh()
+    } catch (e) {
+      tp.close()
+      UI.fail((e && e.message) || '', { fallback: '导出失败，稍后再试。' })
+    }
+  }
+
+  async function importSave () {
+    if (!window.osl || typeof window.osl.pickZip !== 'function') {
+      UI.fail('文件选择器还没接好，重启一次启动器。', { fallback: '重启启动器后再试。' }); return
+    }
+    let path = ''
+    try { path = await window.osl.pickZip('save') } catch (_) { path = '' }
+    if (!path) return
+    let info = {}
+    try {
+      const r = await call('save_pack_info', { path }); info = (r && r.data) || {}
+    } catch (e) {
+      UI.fail((e && e.message) || '', { fallback: '读不了这个存档文件。' }); return
+    }
+    if (!info.ok) { UI.fail(info.error, { fallback: '这个 zip 不是 OSL 整份存档备份。' }); return }
+    const cfgText = (info.configs || []).join('、') || '无'
+    const ok = await UI.modal({
+      title: '导入整份存档',
+      message: '会用这个备份覆盖当前的全部账号、头像、模板和配置。导入前会自动备份当前整份存档；服务端必须已停止。',
+      list: [['备份时间', info.created || '未知'], ['player.db', kb(info.dbSize || 0)],
+             ['头像 / 模板', (info.avatars || 0) + ' 个头像 · ' + (info.templates || 0) + ' 个模板'],
+             ['配置', cfgText]],
+      okText: '覆盖导入', tone: 'danger'
+    })
+    if (!ok) return
+    const tp = toast('正在导入整份存档…', { type: 'info', duration: 0 })
+    try {
+      const r = await call('save_import', { path }); const d = (r && r.data) || {}
+      tp.close()
+      if (!d.ok) { UI.fail(d.error, { fallback: '导入没有完成，原数据未改。' }); return }
+      toast('整份存档已导入', { type: 'ok', detail: d.backup ? ('导入前自动备份：' + d.backup) : (d.hint || '') })
+      try { window.__oslAccounts.invalidate() } catch (_) {}
+      refresh()
+    } catch (e) {
+      tp.close()
+      UI.fail((e && e.message) || '', { fallback: '导入失败，原数据未改。' })
+    }
+  }
+
   function wire () {
     const box = $('#bakList')
     if (box && !box.children.length) refresh()
     const now = $('#btnBackupNow')
     if (now && !now.dataset.bak) { now.dataset.bak = '1'; now.addEventListener('click', () => setTimeout(refresh, 1800)) }
+    const ex = $('#btnSaveExport')
+    if (ex && !ex.dataset.save) { ex.dataset.save = '1'; ex.addEventListener('click', (e) => { e.preventDefault(); exportSave() }) }
+    const im = $('#btnSaveImport')
+    if (im && !im.dataset.save) { im.dataset.save = '1'; im.addEventListener('click', (e) => { e.preventDefault(); importSave() }) }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(wire, 900))
@@ -1872,7 +1958,9 @@ function syncById (rows) {
     if (d.ok) {
       const el = $('#clientPath'); if (el) { el.value = path; el.dataset.saved = path }
       if (!quiet) T('客户端路径已保存', { type: 'ok', detail: path })
-      refreshPreflight(); return true
+      refreshPreflight()
+      try { if (window.__oslSetupRefresh) window.__oslSetupRefresh() } catch (_) {}
+      return true
     }
     if (!quiet) UI.invalid($('#clientPath'), '没保存上：' + (d.error || '再选一次')); return false
   }
@@ -2124,6 +2212,58 @@ function syncById (rows) {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind()
   setInterval(bind, 3000)
+  window.__oslGameAuto = autoGame
+  window.__oslGamePick = pickGame
+})()
+
+/* ---------- 启动页：首次准备清单 ---------- */
+;(function () {
+  const $ = (s, r) => (r || document).querySelector(s)
+  const call = (c, a) => window.osl.call(c, a || {})
+  async function refresh () {
+    const card = $('#setupCard'); if (!card) return
+    let ready = true
+    try {
+      const r = await call('preflight'); const d = (r && r.data) || {}
+      const rows = Array.isArray(d.list) ? d.list : []
+      const cl = rows.find(x => x.key === 'client')
+      ready = !!(cl && cl.ok)
+    } catch (_) { ready = true }
+    const st = $('#setupState')
+    if (st) st.textContent = ready ? '客户端已就绪' : '还没有设置客户端'
+    card.style.display = ready ? 'none' : ''
+  }
+  window.__oslSetupRefresh = refresh
+  function wire () {
+    const pick = $('#setupPick')
+    if (pick && !pick.dataset.w) {
+      pick.dataset.w = '1'
+      pick.addEventListener('click', async (e) => {
+        e.preventDefault()
+        if (typeof window.__oslGamePick === 'function') await window.__oslGamePick()
+        setTimeout(refresh, 300)
+      })
+    }
+    const auto = $('#setupAuto')
+    if (auto && !auto.dataset.w) {
+      auto.dataset.w = '1'
+      auto.addEventListener('click', async (e) => {
+        e.preventDefault()
+        if (auto.dataset.busy) return
+        auto.dataset.busy = '1'; const old = auto.textContent; auto.textContent = '检测中…'; auto.disabled = true
+        try { if (typeof window.__oslGameAuto === 'function') await window.__oslGameAuto(false) }
+        finally { auto.dataset.busy = ''; auto.textContent = old; auto.disabled = false; setTimeout(refresh, 300) }
+      })
+    }
+  }
+  function boot () {
+    wire()
+    refresh()
+    setTimeout(refresh, 3000)
+    setInterval(wire, 4000)
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 900))
+  else setTimeout(boot, 900)
 })()
 
 

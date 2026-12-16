@@ -699,6 +699,237 @@ def cmd_item_lookup(a):
     return {'ok': True, 'list': out}
 
 
+_CHAR_NAMES = {'m': None}
+
+
+def _char_name_map():
+    """读取游戏配置里的角色名；服务端不在运行时也能展示。"""
+    if _CHAR_NAMES['m'] is not None:
+        return _CHAR_NAMES['m']
+    m = {}
+    try:
+        info = ops.info()
+        cands = []
+        for base in (info.get('server_res') or '', info.get('ofps') or ''):
+            if base:
+                cands.append(os.path.join(base, 'resources', 'data'))
+        cands.append(os.path.join(DATA, 'resources', 'data'))
+        base = next((d for d in cands if os.path.isfile(os.path.join(d, 'Character.json'))), '')
+        if base:
+            sp = os.path.join(base, 'String_Simplified.json')
+            if os.path.isfile(sp):
+                try:
+                    with open(sp, encoding='utf-8') as f:
+                        sd = json.load(f)
+                    for row in ((sd.get('string_character_name') or {}).get('datas') or []):
+                        try:
+                            cid = int(row.get('i_d'))
+                            tx = row.get('text') or []
+                            if tx and str(tx[0]).strip():
+                                m[cid] = str(tx[0]).strip()
+                        except Exception:
+                            continue
+                except Exception:
+                    pass
+            with open(os.path.join(base, 'Character.json'), encoding='utf-8') as f:
+                cd = json.load(f)
+            text = {}
+            tp = os.path.join(base, 'Text.json')
+            if os.path.isfile(tp):
+                try:
+                    with open(tp, encoding='utf-8') as f:
+                        td = json.load(f)
+                    for row in (td.get('u_i_text') or {}).get('datas') or []:
+                        try:
+                            tid = int(row.get('i_d'))
+                            text[tid] = row.get('chinese_simplified') or ''
+                        except Exception:
+                            pass
+                except Exception:
+                    text = {}
+            for e in (cd.get('character') or {}).get('datas') or []:
+                try:
+                    cid = int(e.get('i_d'))
+                    nid = int(e.get('name_i_d') or cid)
+                    if not m.get(cid):
+                        m[cid] = text.get(nid) or ('角色 #%d' % cid)
+                except Exception:
+                    continue
+    except Exception:
+        m = {}
+    _CHAR_NAMES['m'] = m
+    return m
+
+
+def _pb_fields(data):
+    """极简 protobuf wire 解析（只取 varint 与 length-delimited）。"""
+    i = 0
+    n = len(data)
+    while i < n:
+        key = 0
+        shift = 0
+        while True:
+            if i >= n:
+                return
+            b = data[i]
+            i += 1
+            key |= (b & 0x7f) << shift
+            if not (b & 0x80):
+                break
+            shift += 7
+            if shift > 63:
+                return
+        fn = key >> 3
+        wt = key & 7
+        if wt == 0:
+            v = 0
+            shift = 0
+            while True:
+                if i >= n:
+                    return
+                b = data[i]
+                i += 1
+                v |= (b & 0x7f) << shift
+                if not (b & 0x80):
+                    break
+                shift += 7
+                if shift > 63:
+                    return
+            yield fn, wt, v
+        elif wt == 2:
+            ln = 0
+            shift = 0
+            while True:
+                if i >= n:
+                    return
+                b = data[i]
+                i += 1
+                ln |= (b & 0x7f) << shift
+                if not (b & 0x80):
+                    break
+                shift += 7
+                if shift > 63:
+                    return
+            if i + ln > n:
+                return
+            yield fn, wt, data[i:i + ln]
+            i += ln
+        elif wt == 1:
+            if i + 8 > n:
+                return
+            yield fn, wt, data[i:i + 8]
+            i += 8
+        elif wt == 5:
+            if i + 4 > n:
+                return
+            yield fn, wt, data[i:i + 4]
+            i += 4
+        else:
+            return
+
+
+def _pb_item_num(blob):
+    try:
+        data = bytes(blob)
+    except Exception:
+        return None
+    for fn, wt, v in _pb_fields(data):
+        if fn != 1 or wt != 2:
+            continue
+        for f2, w2, v2 in _pb_fields(v):
+            if f2 == 5 and w2 == 2:
+                for f3, w3, v3 in _pb_fields(v2):
+                    if f3 == 2 and w3 == 0:
+                        return int(v3)
+    return None
+
+
+def _pb_char(blob):
+    d = {}
+    try:
+        data = bytes(blob)
+    except Exception:
+        return d
+    for fn, wt, v in _pb_fields(data):
+        if wt == 0 and fn in (1, 2, 3, 4, 5):
+            d[fn] = int(v)
+    return d
+
+
+def cmd_account_detail(a):
+    """离线账号详情：直接读 player.db，不依赖服务端。"""
+    try:
+        uid = int(a.get('uid') or 0)
+    except Exception:
+        return {'ok': False, 'error': 'uid 不是数字'}
+    if uid <= 0:
+        return {'ok': False, 'error': '缺少 uid'}
+    if not os.path.isfile(DB):
+        return {'ok': False, 'error': 'player.db 不存在'}
+    con = None
+    try:
+        con = sqlite3.connect(DB)
+        urow = con.execute('SELECT id, username FROM users WHERE id=?', (uid,)).fetchone()
+        if not urow:
+            return {'ok': False, 'error': '账号不存在'}
+        prow = con.execute('SELECT player_name, level FROM players WHERE player_id=?', (uid,)).fetchone()
+        level = int(prow[1] or 0) if prow else 0
+        name = (prow[0] if prow and prow[0] else urow[1]) or urow[1] or ''
+        idx = _item_index()
+        items = []
+        currency = []
+        for iid, blob in con.execute('SELECT item_id, item_detail_blob FROM items WHERE player_id=?', (uid,)):
+            try:
+                iid = int(iid)
+            except Exception:
+                continue
+            num = _pb_item_num(blob)
+            if num is None or num <= 0:
+                continue
+            nm, cat = idx.get(iid, ('未收录 #%d' % iid, ''))
+            it = {'id': iid, 'name': nm or ('#%d' % iid), 'count': int(num), 'cat': cat}
+            items.append(it)
+            if cat == '货币':
+                currency.append(it)
+        items.sort(key=lambda x: (-x['count'], x['id']))
+        currency.sort(key=lambda x: (-x['count'], x['id']))
+        equip = 0
+        try:
+            equip = int(con.execute('SELECT COUNT(*) FROM items_s WHERE player_id=?', (uid,)).fetchone()[0] or 0)
+        except Exception:
+            equip = 0
+        mail = 0
+        try:
+            mail = int(con.execute('SELECT COUNT(*) FROM mail WHERE player_id=?', (uid,)).fetchone()[0] or 0)
+        except Exception:
+            mail = 0
+        chars = []
+        nm_map = _char_name_map()
+        try:
+            for cid, blob in con.execute('SELECT character_id, character_blob FROM characters WHERE player_id=?', (uid,)):
+                d = _pb_char(blob)
+                cid2 = int(d.get(1) or cid or 0)
+                chars.append({'id': cid2, 'name': nm_map.get(cid2) or ('角色 #%d' % cid2),
+                              'level': d.get(2, 0), 'star': d.get(5, 0)})
+        except Exception:
+            chars = []
+        chars.sort(key=lambda x: (-x['level'], -x['star'], x['id']))
+        return {'ok': True, 'uid': uid, 'username': urow[1] or '', 'name': name,
+                'level': level, 'chars': len(chars), 'characters': chars[:8],
+                'currencies': currency[:8], 'itemKinds': len(items),
+                'totalItems': sum(x['count'] for x in items), 'topItems': items[:6],
+                'equipCount': equip, 'mailCount': mail}
+    except Exception as e:
+        return {'ok': False, 'error': '读取离线详情失败：%s' % e}
+    finally:
+        if con is not None:
+            try:
+                con.close()
+            except Exception:
+                pass
+
+
+
 def cmd_give(a):
     """发放道具。
     mode='bag'  → 逐件 POST /gm {"cmd":"give <uid> <id> <num>"}，直接进背包
@@ -1146,7 +1377,7 @@ COMMANDS = {
     'unlock_actions': cmd_unlock_actions,
     'avatar_save': cmd_avatar_save, 'avatar_get': cmd_avatar_get,
     'gm': cmd_gm,'ping': cmd_ping, 'meta': cmd_meta,
-            'status': cmd_status, 'accounts': cmd_accounts, 'probe': cmd_probe, 'items': cmd_items, 'fav': cmd_fav,
+            'status': cmd_status, 'accounts': cmd_accounts, 'account_detail': cmd_account_detail, 'probe': cmd_probe, 'items': cmd_items, 'fav': cmd_fav,
             'about': cmd_about,
             'online': cmd_online, 'online_kick': cmd_online_kick, 'recent': cmd_recent,
             'recent_del': cmd_recent_del,

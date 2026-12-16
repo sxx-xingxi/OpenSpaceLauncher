@@ -8,6 +8,7 @@ import os
 import shutil
 import sqlite3
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -602,6 +603,252 @@ def _t2_account_import(a):
                                    backup_dir=backup_dir)
 
 
+# ---------------- 整份存档导出 / 导入（player.db + 头像 + 模板 + 配置） ----------------
+def _save_data_path():
+    return os.path.dirname(_db_path()) or core.PATHS.get('dataDir') or ''
+
+
+def _save_export_dir():
+    base = core.PATHS.get('exportDir') or os.path.join(core.PATHS.get('root') or _save_data_path(), '账号导出')
+    d = os.path.join(base, '整份存档')
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _save_unique_path(out_dir, prefix):
+    base = prefix + '-' + time.strftime('%Y%m%d-%H%M%S')
+    p = os.path.join(out_dir, base + '.zip')
+    n = 2
+    while os.path.exists(p):
+        p = os.path.join(out_dir, base + '-' + str(n) + '.zip')
+        n += 1
+    return p
+
+
+def _sqlite_backup_to(src, dst):
+    sc = sqlite3.connect(src)
+    try:
+        dc = sqlite3.connect(dst)
+        try:
+            sc.backup(dc)
+        finally:
+            dc.close()
+    finally:
+        sc.close()
+
+
+def _export_save_pack(prefix='OSL整份存档'):
+    dbp = _db_path()
+    if not os.path.isfile(dbp):
+        return {'ok': False, 'error': 'player.db 不存在，没有可导出的存档'}
+    data_dir = _save_data_path()
+    avatar_dir = core.PATHS.get('avatarDir') or os.path.join(data_dir, '头像')
+    tpl_dir = core.PATHS.get('templateDir') or os.path.join(data_dir, 'templates')
+    cfg = core.PATHS.get('cfg') or os.path.join(data_dir, 'OSL.config.json')
+    cfg_legacy = core.PATHS.get('cfgLegacy') or os.path.join(data_dir, 'launcher.config.json')
+    out_dir = _save_export_dir()
+    dst = _save_unique_path(out_dir, prefix)
+    tmp_zip = dst + '.part'
+    avatars = []
+    templates = []
+    configs = []
+    with tempfile.TemporaryDirectory(prefix='osl-save-') as td:
+        tmp_db = os.path.join(td, 'player.db')
+        try:
+            _sqlite_backup_to(dbp, tmp_db)
+        except Exception as e:
+            return {'ok': False, 'error': '读取 player.db 失败：%s' % e}
+        if os.path.isdir(avatar_dir):
+            for fn in sorted(os.listdir(avatar_dir)):
+                full = os.path.join(avatar_dir, fn)
+                if os.path.isfile(full) and fn.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
+                    avatars.append(fn)
+        if os.path.isdir(tpl_dir):
+            for fn in sorted(os.listdir(tpl_dir)):
+                full = os.path.join(tpl_dir, fn)
+                if os.path.isfile(full) and fn.lower().endswith('.json.gz'):
+                    templates.append(fn)
+        for nm, p in (('OSL.config.json', cfg), ('launcher.config.json', cfg_legacy)):
+            if p and os.path.isfile(p):
+                configs.append((nm, p))
+        manifest = {
+            'schema': 1, 'kind': 'osl-full-save', 'app': 'OSL',
+            'created': time.strftime('%Y-%m-%d %H:%M:%S'),
+            'dbSize': os.path.getsize(tmp_db),
+            'avatars': avatars, 'templates': templates,
+            'configs': [nm for nm, _ in configs],
+        }
+        try:
+            with zipfile.ZipFile(tmp_zip, 'w', zipfile.ZIP_DEFLATED, allowZip64=True) as z:
+                z.write(tmp_db, 'player.db')
+                for fn in avatars:
+                    z.write(os.path.join(avatar_dir, fn), '头像/' + fn)
+                for fn in templates:
+                    z.write(os.path.join(tpl_dir, fn), 'templates/' + fn)
+                for nm, p in configs:
+                    z.write(p, nm)
+                z.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2))
+            os.replace(tmp_zip, dst)
+        except Exception as e:
+            try:
+                if os.path.exists(tmp_zip):
+                    os.remove(tmp_zip)
+            except OSError:
+                pass
+            return {'ok': False, 'error': '打包失败：%s' % e}
+    return {'ok': True, 'file': dst, 'size': os.path.getsize(dst),
+            'dbSize': manifest['dbSize'], 'avatars': len(avatars),
+            'templates': len(templates), 'configs': len(configs)}
+
+
+def _save_pack_info(path):
+    if not os.path.isfile(path):
+        return {'ok': False, 'error': '备份文件不存在'}
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = z.namelist()
+            for n in names:
+                norm = n.replace('\\', '/')
+                if norm.startswith('/') or '..' in norm.split('/'):
+                    return {'ok': False, 'error': '压缩包里有不安全的路径'}
+            if 'manifest.json' not in names or 'player.db' not in names:
+                return {'ok': False, 'error': '不是 OSL 整份存档备份（缺少 manifest 或 player.db）'}
+            try:
+                man = json.loads(z.read('manifest.json').decode('utf-8', 'replace'))
+            except Exception:
+                return {'ok': False, 'error': 'manifest.json 损坏'}
+            if not isinstance(man, dict) or man.get('kind') != 'osl-full-save':
+                return {'ok': False, 'error': '不是 OSL 整份存档备份'}
+            data = z.read('player.db')
+            if not data.startswith(b'SQLite format 3'):
+                return {'ok': False, 'error': '备份里的 player.db 不是 SQLite 数据库'}
+            with tempfile.TemporaryDirectory(prefix='osl-save-info-') as td:
+                tmp = os.path.join(td, 'player.db')
+                with open(tmp, 'wb') as f:
+                    f.write(data)
+                con = sqlite3.connect(tmp)
+                try:
+                    tabs = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                finally:
+                    con.close()
+            if not {'users', 'players'} <= tabs:
+                return {'ok': False, 'error': '备份里的 player.db 不是有效的 OSL 存档'}
+            avatars = [n for n in names if n.replace('\\', '/').startswith('头像/') and not n.endswith('/')]
+            templates = [n for n in names if n.replace('\\', '/').startswith('templates/') and not n.endswith('/')]
+            configs = [n for n in ('OSL.config.json', 'launcher.config.json') if n in names]
+        return {'ok': True, 'path': path, 'size': os.path.getsize(path),
+                'created': man.get('created') or '', 'dbSize': len(data),
+                'avatars': len(avatars), 'templates': len(templates), 'configs': configs}
+    except zipfile.BadZipFile:
+        return {'ok': False, 'error': '文件不是有效的 zip'}
+    except Exception as e:
+        return {'ok': False, 'error': '读取备份失败：%s' % e}
+
+
+def _t2_save_export(a):
+    return _export_save_pack('OSL整份存档')
+
+
+def _t2_save_pack_info(a):
+    return _save_pack_info(a.get('path') or '')
+
+
+def _t2_save_import(a):
+    stopped = _need_server_stopped('导入整份存档')
+    if stopped:
+        return stopped
+    path = a.get('path') or ''
+    info = _save_pack_info(path)
+    if not info.get('ok'):
+        return info
+    dbp = _db_path()
+    backup = ''
+    if os.path.isfile(dbp):
+        b = _export_save_pack('导入前自动备份')
+        if not b.get('ok'):
+            return {'ok': False, 'error': '导入前自动备份失败，已取消导入：' + (b.get('error') or '')}
+        backup = b.get('file') or ''
+    data_dir = _save_data_path()
+    avatar_dir = core.PATHS.get('avatarDir') or os.path.join(data_dir, '头像')
+    tpl_dir = core.PATHS.get('templateDir') or os.path.join(data_dir, 'templates')
+    cfg = core.PATHS.get('cfg') or os.path.join(data_dir, 'OSL.config.json')
+    cfg_legacy = core.PATHS.get('cfgLegacy') or os.path.join(data_dir, 'launcher.config.json')
+    avatars = {}
+    templates = {}
+    configs = {}
+    with tempfile.TemporaryDirectory(prefix='osl-save-import-') as td:
+        db_tmp = os.path.join(td, 'player.db')
+        try:
+            with zipfile.ZipFile(path) as z:
+                for n in z.namelist():
+                    norm = n.replace('\\', '/')
+                    if norm.startswith('/') or '..' in norm.split('/'):
+                        return {'ok': False, 'error': '压缩包里有不安全的路径'}
+                    if norm == 'player.db':
+                        with open(db_tmp, 'wb') as f:
+                            f.write(z.read(n))
+                    elif norm.startswith('头像/'):
+                        fn = norm[3:]
+                        if fn and '/' not in fn and fn.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
+                            avatars[fn] = z.read(n)
+                    elif norm.startswith('templates/'):
+                        fn = norm[10:]
+                        if fn and '/' not in fn and fn.lower().endswith('.json.gz'):
+                            templates[fn] = z.read(n)
+                    elif norm in ('OSL.config.json', 'launcher.config.json'):
+                        configs[norm] = z.read(n)
+        except zipfile.BadZipFile:
+            return {'ok': False, 'error': '文件不是有效的 zip'}
+        if not os.path.isfile(db_tmp):
+            return {'ok': False, 'error': '备份里没有 player.db'}
+        con = sqlite3.connect(db_tmp)
+        try:
+            tabs = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        finally:
+            con.close()
+        if not {'users', 'players'} <= tabs:
+            return {'ok': False, 'error': '备份里的 player.db 不是有效的 OSL 存档'}
+
+        def _replace_files(dirpath, files, exts):
+            if not files:
+                return
+            os.makedirs(dirpath, exist_ok=True)
+            for fn in os.listdir(dirpath):
+                full = os.path.join(dirpath, fn)
+                if os.path.isfile(full) and fn.lower().endswith(exts):
+                    try:
+                        os.remove(full)
+                    except OSError:
+                        pass
+            for fn, data in files.items():
+                full = os.path.join(dirpath, fn)
+                tmp = full + '.importing'
+                with open(tmp, 'wb') as f:
+                    f.write(data)
+                os.replace(tmp, full)
+
+        written = []
+        try:
+            for nm, target in (('OSL.config.json', cfg), ('launcher.config.json', cfg_legacy)):
+                if nm in configs and target:
+                    os.makedirs(os.path.dirname(target), exist_ok=True)
+                    tmp = target + '.importing'
+                    with open(tmp, 'wb') as f:
+                        f.write(configs[nm])
+                    os.replace(tmp, target)
+                    written.append(nm)
+            _replace_files(avatar_dir, avatars, ('.png', '.jpg', '.jpeg', '.webp'))
+            _replace_files(tpl_dir, templates, ('.json.gz',))
+            tmp_db = dbp + '.importing'
+            shutil.copyfile(db_tmp, tmp_db)
+            os.replace(tmp_db, dbp)
+        except Exception as e:
+            return {'ok': False, 'error': '导入失败：%s（导入前备份：%s）' % (e, backup or '无')}
+    return {'ok': True, 'backup': backup, 'dbSize': os.path.getsize(dbp),
+            'avatars': len(avatars), 'templates': len(templates), 'configs': written,
+            'hint': '重启启动器后配置完全生效'}
+
+
 def _t2_open_path(a):
     p = a.get('path') or ''
     if not p:
@@ -637,6 +884,9 @@ COMMANDS = {
     'account_export': _t2_account_export,
     'account_pack_info': _t2_account_pack_info,
     'account_import': _t2_account_import,
+    'save_export': _t2_save_export,
+    'save_pack_info': _t2_save_pack_info,
+    'save_import': _t2_save_import,
     'open_path': _t2_open_path,
     'log_tail': _t2_log_tail,
 }
