@@ -1168,6 +1168,11 @@ def _start_gm_api(port=21001):
 
                 db.set_players_info(pid, 'player_name', (req.get('name') or username)[:24])
 
+                # 模板会带来源账号的旧时间；新号按创建时刻记录，避免在列表里沉底
+                import time as _t
+
+                db.set_players_info(pid, 'last_login_time', int(_t.time() * 1000))
+
                 lv = int(req.get('level') or 0)
 
                 if lv > 0 and not req.get('template'):

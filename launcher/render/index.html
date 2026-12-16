@@ -799,7 +799,7 @@
         <div class="grid-3">
           <div class="stat" data-tip="本地假服务端：管账号、存档、道具；21000 是 HTTP，11033 是游戏 gate"><span><i id="stSrvDot"></i>服务端<span class="hint" id="updAgo" style="margin-left:auto">正在读取…</span></span><div class="brow"><b style="color:var(--ink-3)" id="stSrv">未启动</b><span class="hint">21000 · 11033</span></div></div>
           <div class="stat" data-tip="mitmproxy 监听 18080，把游戏的请求转给本地服务端"><span><i id="stPrxDot"></i>加速代理</span><div class="brow"><b style="color:var(--ink-3)" id="stPrx">未启动</b><span class="hint">18080</span></div></div>
-          <div class="stat" data-tip="游戏进程本身；11033 通说明已经连上本地服务端"><span><i id="stGmDot"></i>游戏</span><div class="brow"><b style="color:var(--ink-3)" id="stGm">未启动</b><span class="hint" id="stGmHint">—</span></div></div>
+          <div class="stat" data-tip="游戏客户端进程；gate 11033 通说明本地服务端已就绪，可以点「启动游戏」"><span><i id="stGmDot"></i>游戏客户端</span><div class="brow"><b style="color:var(--ink-3)" id="stGm">未启动</b><span class="hint" id="stGmHint">—</span></div></div>
         </div>
 
         <div class="card" style="margin-top:12px">
@@ -1111,7 +1111,7 @@
               <dt>游戏代理</dt><dd><b class="pv" data-k="proxy_port" data-n="proxy" data-tip="游戏流量走这个口，被别的抓包工具占了会起不来">18080</b>　固定，被占用会报错<span class="pstate" data-n="proxy"></span></dd>
               <dt>服务端 HTTP</dt><dd><b class="pv" data-k="server_port" data-n="http" data-tip="启动器后端和假服务端之间的接口">21000</b><span class="pstate" data-n="http"></span></dd>
               <dt>GM 接口</dt><dd><b class="pv" data-k="gm_port" data-n="gm" data-tip="发道具、改时间用的管理接口，只监听 127.0.0.1">21001</b>　仅本机<span class="pstate" data-n="gm"></span></dd>
-              <dt>游戏 gate</dt><dd><b class="pv" data-k="gate_port" data-n="gate" data-tip="客户端连服务器的端口，显示「11033 通」就是它">11033</b><span class="pstate" data-n="gate"></span></dd>
+              <dt>游戏 gate</dt><dd><b class="pv" data-k="gate_port" data-n="gate" data-tip="客户端连服务器的端口，显示「gate 已通」就是它">11033</b><span class="pstate" data-n="gate"></span></dd>
             </dl>
             <div class="acts" style="margin-top:12px">
               <button class="btn" id="btnPortTest">测试占用</button>
@@ -1846,7 +1846,7 @@
         stGmDot.className='';
       }else{
         toast('启动完成，游戏已打开', {type:'ok'});
-        stGm.textContent='运行中'; stGm.style.color='#2fa36b'; stGmHint.textContent='11033 通';
+        stGm.textContent='运行中'; stGm.style.color='#2fa36b'; stGmHint.textContent='gate 已通';
         stGmDot.className='ok';
       }
     }
@@ -1936,7 +1936,7 @@
         }
         setStep('完成'); title.textContent='启动完成'; title.classList.add('ok');
         easeTo100(cur, 500, function(){ if(window.__lvAnim) window.__lvAnim.succeed(); });
-        stGm.textContent='运行中'; stGm.style.color='#2fa36b'; stGmHint.textContent='11033 通';
+        stGm.textContent='运行中'; stGm.style.color='#2fa36b'; stGmHint.textContent='gate 已通';
         stGmDot.className='ok';
         setTimeout(function(){ side.classList.remove('busy'); }, 2000);
       }).catch(function(e){
@@ -1987,7 +1987,7 @@
         clearInterval(timer); clearInterval(stick); off&&off(); window.__oslStopping=false;
         setStep('已停止'); title.textContent='已停止'; title.classList.add('ok');
         easeTo100(scur, 500, function(){ if(window.__lvAnim) window.__lvAnim.succeed(); });
-        stGm.textContent='未启动'; stGm.style.color='var(--ink-3)'; stGmHint.textContent='11033 不通';
+        stGm.textContent='未启动'; stGm.style.color='var(--ink-3)'; stGmHint.textContent='gate 不通';
         stGmDot.className='';
         window.__joinDoneHost='';   // 断开后联机卡片别再显示「本机代理 已指向」
         setTimeout(function(){ side.classList.remove('busy'); }, 2000);

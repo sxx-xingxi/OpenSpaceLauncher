@@ -197,7 +197,7 @@
     }
     setStat('stGmDot', 'stGm', !!st.game, st.game ? '运行中' : '未启动')
     const gh = document.getElementById('stGmHint')
-    if (gh && st.gate != null) gh.textContent = st.gate ? '11033 通' : '11033 不通'
+    if (gh && st.gate != null) gh.textContent = st.gate ? 'gate 已通' : 'gate 不通'
     const big = document.querySelector('.bigdate')
     const line = document.getElementById('clockLine')
     const season = document.getElementById('clockSeason')
