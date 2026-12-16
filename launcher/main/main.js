@@ -516,7 +516,7 @@ ipcMain.handle('osl:applyUpdate', async (e, args) => {
     if (s.server || s.game || s.proxy) return { ok: false, error: '服务端 / 游戏 / 代理还在运行，先停止游戏再安装更新' }
   } catch (_) {}
   const restart = !!args.restart
-  const restartExe = path.join(updateRoot(), 'OSL.exe')
+  const restartExe = path.join(updateRoot(), 'OpenSpace Launcher 开放空间.exe')
   const r = await applyPending({ root: updateRoot(), restart, restartExe, waitPid: process.pid, fromVersion: app.getVersion() })
   if (!r || !r.ok) return { ok: false, error: (r && r.error) || '更新器没有启动' }
   quitting = true

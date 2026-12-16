@@ -64,9 +64,9 @@ try {
   if (-not (Test-Path $change)) { throw "缺少 $change" }
   Copy-Item $change (Join-Path $pkg "更新日志-$ver.txt") -Force
   & (Join-Path $here 'tools\build_stub.ps1') 2>&1 | Out-Host
-  $stub = Join-Path $here 'tools\OSL.exe'
+  $stub = Join-Path $here 'tools\OpenSpaceLauncher.exe'
   if (-not (Test-Path $stub)) { throw "缺少 $stub，tools\build_stub.ps1 没跑成功" }
-  $outerName = 'OSL.exe'
+  $outerName = 'OpenSpace Launcher 开放空间.exe'
   Copy-Item $stub (Join-Path $pkg $outerName) -Force
   $outer = Get-Item (Join-Path $pkg $outerName)
   Write-Host ("  外层 exe {0}  {1:N0} 字节" -f $outer.Name, $outer.Length)

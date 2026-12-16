@@ -4,9 +4,9 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("OSL 开放空间")]
+[assembly: AssemblyTitle("OpenSpace Launcher 开放空间")]
 [assembly: AssemblyProduct("OSL 开放空间")]
-[assembly: AssemblyDescription("OSL · 开放空间单机 / 联机启动器")]
+[assembly: AssemblyDescription("开放空间 单机启动器")]
 [assembly: AssemblyCopyright("星晞")]
 
 static class Program
@@ -20,7 +20,7 @@ static class Program
         {
             MessageBox.Show(
                 "找不到 OSL\\OSL.exe。\r\n\r\n请把压缩包里的整个文件夹一起解压，不要只拿出这一个 exe。",
-                "OSL 开放空间", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                "OpenSpace Launcher 开放空间", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return 2;
         }
 
@@ -40,7 +40,7 @@ static class Program
         }
         catch (Exception ex)
         {
-            MessageBox.Show("启动失败：" + ex.Message, "OSL 开放空间",
+            MessageBox.Show("启动失败：" + ex.Message, "OpenSpace Launcher 开放空间",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }

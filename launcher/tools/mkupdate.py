@@ -11,7 +11,7 @@ out = os.path.join(here, 'build', name + '-update.zip')
 if os.path.exists(out):
     os.remove(out)
 
-outer = 'OSL.exe'
+outer = 'OpenSpace Launcher 开放空间.exe'
 changelog = '更新日志-%s.txt' % name[4:]
 
 def add_dir(z, full, rel):

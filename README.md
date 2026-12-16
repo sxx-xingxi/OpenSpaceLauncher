@@ -82,7 +82,7 @@
 
 ## 快速了解
 
-- **直接使用**：到 [Releases](https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/latest) 下载完整包，解压后运行 `OSL.exe`，详见[直接使用发行版](#直接使用发行版推荐)。
+- **直接使用**：到 [Releases](https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/latest) 下载完整包，解压后运行 `OpenSpace Launcher 开放空间.exe`，详见[直接使用发行版](#直接使用发行版推荐)。
 - **从源码构建**：见[从源码构建（Windows）](#从源码构建windows)，适合想改代码、自行打包或排查构建问题的人。
 - 许可证：[AGPL-3.0](LICENSE)。
 - 致谢与参考项目、游戏权利方信息见 [NOTICE.md](NOTICE.md)。
@@ -96,8 +96,8 @@
 1. 打开 [Releases](https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/latest)，下载当前版本 **v1.1** 的完整包 **`OSL-1.1.zip`**（约 236 MB）。国内网络访问慢时，可使用镜像：
    - [gh-proxy 镜像](https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip)
    - [ghfast 镜像](https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip)
-2. 解压到任意目录，保持 `OSL.exe`、`OSL/`、`存档/`、`日志/` 的相对位置不变。
-3. 双击 `OSL.exe` 启动。首次使用请在「设置 → 常规 → 客户端路径」里选择游戏目录中的 `launcher.exe`，或点「自动检测」。
+2. 解压到任意目录，保持 `OpenSpace Launcher 开放空间.exe`、`OSL/`、`存档/`、`日志/` 的相对位置不变。
+3. 双击 `OpenSpace Launcher 开放空间.exe` 启动。首次使用请在「设置 → 常规 → 客户端路径」里选择游戏目录中的 `launcher.exe`，或点「自动检测」。
 4. 首次启动后，账号与存档在 `存档/`，日志在 `日志/`；升级、换电脑时记得把这两个目录一起备份。
 
 > Release 里同时提供 `OSL-1.1-update.zip`，那是给 1.0.0 手动更新用的小更新包；第一次使用请下载完整包 `OSL-1.1.zip`。1.0.0 用户也可以直接让启动器自动更新到 v1.1。发行版不包含游戏客户端，需要你自备一份官方 TapTap 版客户端。

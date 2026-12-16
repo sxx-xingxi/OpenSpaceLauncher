@@ -2,7 +2,7 @@
   "schema": 1,
   "latest": "1.1",
   "published": "2026-12-16",
-  "notes": "v1.1 小更新\n- 控制台账号选择统一为真实账号列表 + 在线状态，修复在线账号时有时无、发错角色。\n- 快捷发放默认走邮箱；资源、星石、菱石、新手礼包走邮件，采集工具需角色在线，解锁全部动作表情走专用接口。\n- 指令发放页移除账号选择并修正示例；放烟花改为列表选择，时刻改为输入秒数；指令失败显示真实原因，服务端未运行给出明确提示。\n- 版本号采用 1.x，发行版和启动器名称统一为 OSL，外层启动器文件改名为 OSL.exe。",
+  "notes": "v1.1 小更新\n- 控制台账号选择统一为真实账号列表 + 在线状态，修复在线账号时有时无、发错角色。\n- 快捷发放默认走邮箱；资源、星石、菱石、新手礼包走邮件，采集工具需角色在线，解锁全部动作表情走专用接口。\n- 指令发放页移除账号选择并修正示例；放烟花改为列表选择，时刻改为输入秒数；指令失败显示真实原因，服务端未运行给出明确提示。\n- 版本号采用 1.x，Release 标题使用 OSL 1.x。",
   "full": {
     "url": "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip",
     "urls": [
@@ -10,8 +10,8 @@
       "https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip",
       "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip"
     ],
-    "size": 247608938,
-    "sha256": "D8FE51DFDEBA5ADF760CF4F3A07F19273DA9CD9B0195637883E79BA51A5B4865"
+    "size": 247609035,
+    "sha256": "824163BFA4083573A2339325633C55A65189C4FDA2508ABE6384D397FAA9430F"
   },
   "patch": {
     "url": "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1-update.zip",
@@ -20,8 +20,8 @@
       "https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1-update.zip",
       "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1-update.zip"
     ],
-    "size": 89395736,
-    "sha256": "4E84E3ABC2AF74C1CF9C226381BDACC746DFB788689E803ACB955B92A500B01E",
+    "size": 89395831,
+    "sha256": "47BDBFB152CB6D178449B4E4BC6092EB6203F4285D951B286C55847987ECAD1D",
     "base": "1.0.0",
     "electron": "44.7.0"
   }
