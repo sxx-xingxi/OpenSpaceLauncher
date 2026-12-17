@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "latest": "1.1.0",
-  "published": "2026-12-16",
-  "notes": "v1.1 小更新\n- 控制台账号选择统一为真实账号列表 + 在线状态，修复在线账号时有时无、发错角色。\n- 快捷发放默认走邮箱；资源、星石、菱石、新手礼包走邮件，采集工具需角色在线，解锁全部动作表情走专用接口。\n- 指令发放页移除账号选择并修正示例；放烟花改为列表选择，时刻改为输入秒数；指令失败显示真实原因，服务端未运行给出明确提示。\n- 版本号采用 1.x，Release 标题使用 OSL 1.x。",
+  "latest": "1.2.0",
+  "published": "2026-12-17",
+  "notes": "v1.2 小更新\n- 新增整份存档导出 / 导入：把 player.db、头像、模板和配置打包成一个 zip，导入前自动备份当前存档。\n- 新增离线账号详情：服务端未启动时也能查看角色、货币、库存概况和主要道具。\n- 新增首次准备清单：未设置客户端路径时，启动页按三步引导选择客户端、启动本地服务和开始游戏，支持自动检测。\n- 控制台 → 备份还原新增整份存档导出 / 导入入口。",
   "full": {
-    "url": "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip",
+    "url": "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.2/OSL-1.2.zip",
     "urls": [
-      "https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip",
-      "https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip",
-      "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip"
+      "https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.2/OSL-1.2.zip",
+      "https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.2/OSL-1.2.zip",
+      "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.2/OSL-1.2.zip"
     ],
-    "size": 247609035,
-    "sha256": "824163BFA4083573A2339325633C55A65189C4FDA2508ABE6384D397FAA9430F"
+    "size": 247623294,
+    "sha256": "B9FF796692EB8727F71805C99319A97C0DBAA77F164DC734EFBD0A242A07CFB6"
   },
   "patch": {
-    "url": "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1-update.zip",
+    "url": "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.2/OSL-1.2-update.zip",
     "urls": [
-      "https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1-update.zip",
-      "https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1-update.zip",
-      "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1-update.zip"
+      "https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.2/OSL-1.2-update.zip",
+      "https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.2/OSL-1.2-update.zip",
+      "https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.2/OSL-1.2-update.zip"
     ],
-    "size": 89395831,
-    "sha256": "47BDBFB152CB6D178449B4E4BC6092EB6203F4285D951B286C55847987ECAD1D",
-    "base": "1.0.0",
+    "size": 89410088,
+    "sha256": "34C75227C15CF00BCD906433D956B233B42E5B7279D78EB3E94933BE80800386",
+    "base": "1.1.0",
     "electron": "44.7.0"
   }
 }

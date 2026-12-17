@@ -22,6 +22,9 @@
 
 - **一键启动** — 本机模式自动拉起服务端、加速代理和游戏客户端，三张状态卡实时显示端口与进程状态。
 - **账号与存档** — 多账号管理、模板建号、改显示名与等级、单账号 zip 导出 / 导入、存档备份与回滚。
+- **离线账号详情** — 服务端没运行时也能展开账号，查看角色、货币、库存概况和主要道具。
+- **整份存档迁移** — 把 player.db、头像、模板和配置打包成一个 zip，换电脑可一键导出 / 导入，导入前自动备份。
+- **首次准备清单** — 还没设置客户端路径时，启动页按三步引导选择客户端、启动本地服务和开始游戏。
 - **家园与卡池时间** — 在控制台改游戏内日期，切换家园季节主题，并对照 43 轮角色池的开放时间。
 - **道具目录与控制台** — 离线查看 11,000+ 件道具，按名字、id 或分类搜索与收藏；角色在线后可向背包或邮箱发放。
 - **内置使用手册** — 五篇本地 HTML 手册：使用说明、家园主题、卡池时间、道具列表、常见问题；应用内打开，可打印或存为 PDF。
@@ -93,14 +96,14 @@
 
 不想自己搭环境，直接下载发行版即可：不需要安装 Python / Node.js，也不用自己编译。
 
-1. 打开 [Releases](https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/latest)，下载当前版本 **v1.1** 的完整包 **`OSL-1.1.zip`**（约 236 MB）。国内网络访问慢时，可使用镜像：
-   - [gh-proxy 镜像](https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip)
-   - [ghfast 镜像](https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.1/OSL-1.1.zip)
+1. 打开 [Releases](https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/latest)，下载当前版本 **v1.2** 的完整包 **`OSL-1.2.zip`**（约 236 MB）。国内网络访问慢时，可使用镜像：
+   - [gh-proxy 镜像](https://gh-proxy.com/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.2/OSL-1.2.zip)
+   - [ghfast 镜像](https://ghfast.top/https://github.com/sxx-xingxi/OpenSpaceLauncher/releases/download/v1.2/OSL-1.2.zip)
 2. 解压到任意目录，保持 `OpenSpace Launcher 开放空间.exe`、`OSL/`、`存档/`、`日志/` 的相对位置不变。
 3. 双击 `OpenSpace Launcher 开放空间.exe` 启动。首次使用请在「设置 → 常规 → 客户端路径」里选择游戏目录中的 `launcher.exe`，或点「自动检测」。
 4. 首次启动后，账号与存档在 `存档/`，日志在 `日志/`；升级、换电脑时记得把这两个目录一起备份。
 
-> Release 里同时提供 `OSL-1.1-update.zip`，那是给 1.0.0 手动更新用的小更新包；第一次使用请下载完整包 `OSL-1.1.zip`。1.0.0 用户也可以直接让启动器自动更新到 v1.1。发行版不包含游戏客户端，需要你自备一份官方 TapTap 版客户端。
+> Release 里同时提供 `OSL-1.2-update.zip`，那是给 1.1.0 手动更新用的小更新包；第一次使用请下载完整包 `OSL-1.2.zip`。1.1.0 用户也可以直接让启动器自动更新到 v1.2。发行版不包含游戏客户端，需要你自备一份官方 TapTap 版客户端。
 >
 > **版本安排**：0.6.x 发行版仍留在旧仓库 `OpenSpaceLauncher-updates`；从 v1.0.0 起，发行包、更新清单和源码统一在本仓库发布。旧仓库的 `version.json` 指向 v1.0.0，0.6.x 客户端升级到 1.0.0 后会自动改用本仓库更新源；1.0.0 及之后的版本号采用 1.x，发行版名称统一为 OSL。
 
